@@ -560,7 +560,17 @@ export class VillaSplatEngine {
       this.activeStream = stream;
       this.activeSplat = stream.group;
 
-      await stream.addSource({ url });
+      // Fetch external .radc chunks via Blob so CDN gzip Content-Encoding (e.g. GitHub Pages)
+      // never trips gaussian-splat-lite's wire Content-Length byte-limit check.
+      const baseRadUrl = new URL(url, document.baseURI);
+      const resolveFile = async (filename, signal) => {
+        const chunkUrl = new URL(filename, baseRadUrl).href;
+        const resp = await fetch(chunkUrl, { signal, credentials: "same-origin" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${chunkUrl}`);
+        return await resp.blob();
+      };
+
+      await stream.addSource({ url, resolveFile });
       this.onProgress(55, "Streaming livelli di dettaglio RAD…");
       this.requestRender();
       await stream.firstRenderable;

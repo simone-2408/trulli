@@ -794,6 +794,7 @@ body {
   margin: 0 0 14px;
   font-size: 0.84rem;
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .loading-progress {
