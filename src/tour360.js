@@ -281,6 +281,7 @@ export class VillaTour360Engine {
     this.availablePanos = new Set();
     this.renderedFilter = null; // null = all 38 nodes ready; Set<id> = partial local preview subset
     this.brightness = 1.04; // exact Cycles sRGB + subtle 4% architectural lift (adjustable in Settings)
+    this.moodTint = [1.0, 1.0, 1.0]; // Day / Sunset / Night warm interior mood multiplier
 
     // Camera look state (Euler yaw around +Y from -Z toward +X; pitch in [-1.32, +1.32])
     this.yaw = 0;
@@ -624,7 +625,12 @@ export class VillaTour360Engine {
       texture.needsUpdate = true;
 
       const geometry = buildDepthDisplacedSphere(depthBuf);
-      const tint = new THREE.Color().setRGB(this.brightness, this.brightness, this.brightness, THREE.NoColorSpace);
+      const tint = new THREE.Color().setRGB(
+        this.brightness * this.moodTint[0],
+        this.brightness * this.moodTint[1],
+        this.brightness * this.moodTint[2],
+        THREE.NoColorSpace,
+      );
       const material = new THREE.MeshBasicMaterial({
         map: texture,
         color: tint,
@@ -991,18 +997,45 @@ export class VillaTour360Engine {
     this.dom.addEventListener("wheel", this._onWheel, { passive: false });
   }
 
-  setBrightness(mult) {
-    const b = clamp(Number(mult) || 1.0, 0.75, 1.45);
-    this.brightness = b;
+  _applyTintToCache() {
+    const r = this.brightness * this.moodTint[0];
+    const g = this.brightness * this.moodTint[1];
+    const b = this.brightness * this.moodTint[2];
     for (const entry of this.nodeCache.values()) {
-      entry.material.color.setRGB(b, b, b, THREE.NoColorSpace);
+      entry.material.color.setRGB(r, g, b, THREE.NoColorSpace);
       entry.material.needsUpdate = true;
     }
     this.onDirty();
   }
 
+  setBrightness(mult) {
+    this.brightness = clamp(Number(mult) || 1.0, 0.75, 1.45);
+    this._applyTintToCache();
+  }
+
+  setMoodTint(r, g, b) {
+    if (
+      Math.abs(this.moodTint[0] - r) < 0.004 &&
+      Math.abs(this.moodTint[1] - g) < 0.004 &&
+      Math.abs(this.moodTint[2] - b) < 0.004
+    ) {
+      return;
+    }
+    this.moodTint = [r, g, b];
+    this._applyTintToCache();
+  }
+
   getYawDeg() {
     return (this.yaw * 180) / Math.PI;
+  }
+
+  setLookDeg(yawDeg, pitchDeg = 0) {
+    const yawRad = THREE.MathUtils.degToRad(Number(yawDeg) || 0);
+    const pitchRad = clamp(THREE.MathUtils.degToRad(Number(pitchDeg) || 0), -1.32, 1.32);
+    this.yaw = this.targetYaw = yawRad;
+    this.pitch = this.targetPitch = pitchRad;
+    this._applyCameraLook();
+    this.onDirty();
   }
 
   dispose() {

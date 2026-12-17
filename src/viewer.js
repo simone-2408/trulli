@@ -160,6 +160,7 @@ export class VillaSplatEngine {
     this.interiorStream = null;
     this.layerMode = "auto";
     this.splatVisible = true;
+    this.viewMode = "3dgs";
     this._dualStateKey = "";
     this.needsRender = true;
     this._lastVisibleSplats = -1;
@@ -175,6 +176,7 @@ export class VillaSplatEngine {
     const rendererParams = {
       antialias: false,
       alpha: true,
+      preserveDrawingBuffer: true,
       powerPreference: "high-performance",
       reversedDepthBuffer: true,
     };
@@ -284,11 +286,13 @@ export class VillaSplatEngine {
    * Cleanly pauses/hides the Exterior 3DGS layer + horizon dome while Matterport 360°
    * interiors are active so WebGPU/WebGL2 runs at locked 60 FPS with zero splat overhead.
    */
-  setSplatVisible(visible) {
+  setSplatVisible(visible, { mode = null, showHorizon = null } = {}) {
     const next = Boolean(visible);
-    if (this.splatVisible === next) return;
+    const nextMode = mode || (next ? "3dgs" : "360");
+    const nextHorizon = showHorizon !== null ? Boolean(showHorizon) : next;
     this.splatVisible = next;
-    if (this.horizonDome) this.horizonDome.visible = next;
+    this.viewMode = nextMode;
+    if (this.horizonDome) this.horizonDome.visible = nextHorizon;
     if (this.splatRenderer) this.splatRenderer.visible = next;
     if (this.exteriorStream) this.exteriorStream.group.visible = next;
     if (this.interiorStream) this.interiorStream.group.visible = false;
@@ -297,16 +301,38 @@ export class VillaSplatEngine {
       this.splatRenderer?.setDirty?.();
       this._lastVisibleSplats = -1;
       this._keepAliveUntil = Math.max(this._keepAliveUntil || 0, performance.now() + 1800);
-    }
-    if (!next) {
+    } else {
       this.onStats({
         backend: this.backendName,
         fps: Math.max(this._fps || 60, 60),
         splats: 0,
-        mode: "360",
+        mode: nextMode,
       });
     }
     this.requestRender();
+  }
+
+  /** Renders one immediate frame and returns a JPEG data URL (used by Day/Night Split Comparison). */
+  captureSnapshot() {
+    if (!this.renderer) return null;
+    if (this.horizonDome?.visible) {
+      this.horizonDome.position.copy(this.camera.position);
+    }
+    if (this.splatVisible && this.halfFloatEnabled) {
+      try {
+        this.halfFloat ??= createHalfFloatPass(this.renderer, this.scene, this.camera);
+        this.halfFloat.render();
+      } catch {
+        this.renderer.render(this.scene, this.camera);
+      }
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
+    try {
+      return this.renderer.domElement.toDataURL("image/jpeg", 0.9);
+    } catch {
+      return null;
+    }
   }
 
   setHalfFloat(enabled) {
@@ -642,7 +668,7 @@ export class VillaSplatEngine {
 
   render(nowMs) {
     if (!this.renderer) return;
-    if (this.horizonDome && this.splatVisible) {
+    if (this.horizonDome?.visible) {
       this.horizonDome.position.copy(this.camera.position);
     }
 
@@ -715,7 +741,7 @@ export class VillaSplatEngine {
         backend: this.backendName,
         fps: this._fps,
         splats: this.splatVisible ? this.getVisibleSplatCount() : 0,
-        mode: this.splatVisible ? "3dgs" : "360",
+        mode: this.splatVisible ? "3dgs" : this.viewMode,
       });
     }
   }

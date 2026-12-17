@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import { VillaAtmosphereEngine } from "./atmosphere.js";
+import { VillaCinemaEngine } from "./cinema.js";
+import { DOLLHOUSE_HERO_POSE, VillaDollhouseEngine } from "./dollhouse.js";
 import { VillaNavigation } from "./navigation.js";
 import { VillaTour360Engine } from "./tour360.js";
 import { VillaSplatEngine } from "./viewer.js";
@@ -141,11 +144,39 @@ const els = {
   statSplats: document.getElementById("stat-splats"),
   toolbar: document.getElementById("main-toolbar"),
   btnViewExterior: document.getElementById("btn-view-exterior"),
+  btnViewDollhouse: document.getElementById("btn-view-dollhouse"),
   btnViewInterior360: document.getElementById("btn-view-interior360"),
   sepNavMode: document.getElementById("sep-nav-mode"),
   navModeGroup: document.getElementById("nav-mode-group"),
   btnOrbit: document.getElementById("btn-mode-orbit"),
   btnFly: document.getElementById("btn-mode-fly"),
+  btnAtmosphere: document.getElementById("btn-atmosphere"),
+  atmosphereBtnLabel: document.getElementById("atmosphere-btn-label"),
+  atmospherePopover: document.getElementById("atmosphere-popover"),
+  rangeTimeOfDay: document.getElementById("range-time-of-day"),
+  timeOfDayVal: document.getElementById("time-of-day-val"),
+  chkLiveFx: document.getElementById("chk-live-fx"),
+  btnSplitCompare: document.getElementById("btn-split-compare"),
+  splitCompare: document.getElementById("split-compare"),
+  splitDayImg: document.getElementById("split-day-img"),
+  splitRange: document.getElementById("split-range"),
+  btnSplitClose: document.getElementById("btn-split-close"),
+  dollhouseLabels: document.getElementById("dollhouse-labels"),
+  dollhouseBar: document.getElementById("dollhouse-bar"),
+  btnDhCutaway: document.getElementById("btn-dh-cutaway"),
+  btnDhWalk: document.getElementById("btn-dh-walk"),
+  btnDhEnter360: document.getElementById("btn-dh-enter360"),
+  presetsDock: document.getElementById("presets-dock"),
+  cinemaHud: document.getElementById("cinema-hud"),
+  cinemaKicker: document.getElementById("cinema-kicker"),
+  cinemaTitle: document.getElementById("cinema-title"),
+  cinemaCaption: document.getElementById("cinema-caption"),
+  cinemaProgressFill: document.getElementById("cinema-progress-fill"),
+  btnCinemaPrev: document.getElementById("btn-cinema-prev"),
+  btnCinemaPlay: document.getElementById("btn-cinema-play"),
+  cinemaPlayLabel: document.getElementById("cinema-play-label"),
+  btnCinemaNext: document.getElementById("btn-cinema-next"),
+  btnCinemaExit: document.getElementById("btn-cinema-exit"),
   btnFloorplan: document.getElementById("btn-floorplan"),
   btnGallery: document.getElementById("btn-gallery"),
   galleryCountBadge: document.getElementById("gallery-count-badge"),
@@ -432,9 +463,12 @@ async function boot() {
   const syncCategoryTabs = setupTablistKeyboard(els.categoryTabs);
   const syncGalleryTabs = setupTablistKeyboard(els.galleryFilterTabs);
 
-  // Sync popover aria-expanded cleanly on native toggle event
+  // Sync popover aria-expanded cleanly on native toggle events
   els.settingsPopover.addEventListener("toggle", (ev) => {
     els.btnSettings.setAttribute("aria-expanded", String(ev.newState === "open"));
+  });
+  els.atmospherePopover?.addEventListener("toggle", (ev) => {
+    els.btnAtmosphere?.setAttribute("aria-expanded", String(ev.newState === "open"));
   });
 
   const engine = new VillaSplatEngine(els.viewport, {
@@ -448,7 +482,8 @@ async function boot() {
     onStats: ({ backend, fps, splats, mode }) => {
       els.statBackend.textContent = backend;
       els.statFps.textContent = `${fps} FPS`;
-      els.statSplats.textContent = mode === "360" ? "360° Cycles" : formatSplats(splats);
+      els.statSplats.textContent =
+        mode === "360" ? "360° Cycles" : mode === "dollhouse" ? "Dollhouse 3D" : formatSplats(splats);
     },
     onStatus: (msg) => showToast(msg),
   });
@@ -456,6 +491,14 @@ async function boot() {
   const { backend } = await engine.init();
   els.statBackend.textContent = backend;
   els.selectQuality.value = engine.qualityKey;
+
+  // v2.0 Live Atmosphere (Day/Sunset/Night SplatEdit + WebGPU TSL Pool Water + Breeze Fireflies)
+  const atmosphere = new VillaAtmosphereEngine(engine.scene, engine.renderer, engine.horizonDome, {
+    onChange: () => engine.requestRender(),
+  });
+  if (els.chkLiveFx) {
+    els.chkLiveFx.checked = atmosphere.liveMotion;
+  }
 
   let activePresets = DEFAULT_VILLA_PRESETS.map(enrichPreset);
   let activeManifest = null;
@@ -465,6 +508,10 @@ async function boot() {
   let userClosedFloorplan = false;
   let nearestPortalTarget = null;
   let lastWalkKeyMs = 0;
+  let activeViewMode = "exterior"; // "exterior" | "dollhouse" | "360"
+  let splitCompareActive = false;
+  let splitSavedTimeOfDay = 0;
+  let splitCompareSeq = 0;
 
   // 8K Cycles photo portfolio & contextual room spotlight state
   let photos = [];
@@ -486,10 +533,165 @@ async function boot() {
       els.btnOrbit.setAttribute("aria-pressed", String(mode === "orbit"));
       els.btnFly.setAttribute("aria-pressed", String(mode === "fly"));
       els.touchJoysticks.hidden = !(mode === "fly" && isTouch && !tour360.active);
-      showToast(mode === "fly" ? "Modalità Volo Libero (WASD + Q/E + mouse)" : "Modalità Orbita");
+      if (dollhouse.active) {
+        dollhouse.setWalkMode(mode === "fly");
+        els.btnDhCutaway?.setAttribute("aria-pressed", String(mode !== "fly"));
+        els.btnDhWalk?.setAttribute("aria-pressed", String(mode === "fly"));
+      }
+      if (!cinema.active) {
+        showToast(mode === "fly" ? "Modalità Volo Libero (WASD + Q/E + mouse)" : "Modalità Orbita");
+      }
     },
   });
   setupTouchJoysticks(nav);
+
+  // v2.0 Cutaway 3D Architectural Dollhouse Engine
+  const dollhouse = new VillaDollhouseEngine(engine.scene, engine.camera, els.dollhouseLabels, {
+    onDirty: () => engine.requestRender(),
+    onStatus: (msg) => showToast(msg),
+    onSelectRoom: async (room) => {
+      if (cinema.active) cinema.stop();
+      if (room.targetType === "exterior") {
+        enterExteriorMode();
+        if (room.presetId) selectPresetById(room.presetId, { fly: true, durationMs: 900 });
+        return;
+      }
+      // Smooth Matterport-style zoom into the clicked cutaway room before diving into 6K 360°
+      const [rx, ry, rz] = room.pos;
+      nav.flyTo([rx + 4.5, ry + 4.2, rz + 4.5], [rx, ry - 0.8, rz], 360);
+      setTimeout(() => {
+        if (dollhouse.active && room.nodeId) {
+          const node = tour360.nodesById.get(room.nodeId);
+          enterInterior360(room.nodeId, { yawDeg: node?.defaultYawDeg });
+          showToast(`Interni 360°: ${room.label}`);
+        }
+      }, 340);
+    },
+  });
+
+  // Sync atmosphere controls (toolbar label, popover chips, slider, 360° tint & Dollhouse lights)
+  function syncAtmosphereUI(t = atmosphere.targetTimeOfDay) {
+    const { phase, clock } = atmosphere.getClockLabel(t);
+    const pct = Math.round(t * 100);
+    if (els.atmosphereBtnLabel) els.atmosphereBtnLabel.textContent = phase;
+    if (els.timeOfDayVal) els.timeOfDayVal.textContent = `${phase} · ${clock}`;
+    if (els.rangeTimeOfDay) {
+      els.rangeTimeOfDay.value = String(pct);
+      els.rangeTimeOfDay.setAttribute("aria-valuetext", `${phase}, ${clock}`);
+    }
+    els.atmospherePopover?.querySelectorAll(".atmo-chip").forEach((chip) => {
+      const chipVal = Number(chip.dataset.tod);
+      const isMatch =
+        (chipVal === 0 && t < 0.25) ||
+        (chipVal === 0.5 && t >= 0.25 && t <= 0.75) ||
+        (chipVal === 1 && t > 0.75);
+      chip.setAttribute("aria-pressed", String(isMatch));
+    });
+  }
+
+  function applyAtmosphereToAllModes(t = atmosphere.timeOfDay) {
+    const { intTint } = atmosphere.getLightingState(t);
+    tour360.setMoodTint(intTint[0], intTint[1], intTint[2]);
+    dollhouse.setTimeOfDay(t);
+  }
+
+  function setTimeOfDay(t, { instant = false, announce = false } = {}) {
+    if (splitCompareActive) {
+      setSplitCompare(false, { restoreTime: false });
+    }
+    atmosphere.setTimeOfDay(t, { instant });
+    syncAtmosphereUI(atmosphere.targetTimeOfDay);
+    applyAtmosphereToAllModes(atmosphere.timeOfDay);
+    engine.requestRender();
+    if (announce) {
+      const { phase, clock } = atmosphere.getClockLabel(atmosphere.targetTimeOfDay);
+      showToast(`Luce: ${phase} · ${clock}`);
+    }
+  }
+
+  // Wait 2 animation frames so WebGPU/WebGL2 flushes the exact SplatEdit state before canvas capture
+  function waitFrames(n = 2) {
+    return new Promise((resolve) => {
+      let left = n;
+      const tick = () => {
+        engine.requestRender();
+        left -= 1;
+        if (left <= 0) resolve();
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  async function setSplitCompare(enabled, { restoreTime = true } = {}) {
+    const next = Boolean(enabled);
+    splitCompareSeq += 1;
+    const seq = splitCompareSeq;
+
+    if (!next) {
+      if (!splitCompareActive) return;
+      splitCompareActive = false;
+      els.splitCompare.hidden = true;
+      els.btnSplitCompare?.setAttribute("aria-pressed", "false");
+      syncHybridChrome(activeViewMode);
+      if (activeViewMode !== "dollhouse" && !cinema.active) {
+        updateActivePhotoCTA(null, { autoExpand: false });
+      }
+      if (restoreTime) {
+        atmosphere.setTimeOfDay(splitSavedTimeOfDay, { instant: false });
+        syncAtmosphereUI(splitSavedTimeOfDay);
+        applyAtmosphereToAllModes(splitSavedTimeOfDay);
+      }
+      engine.requestRender();
+      return;
+    }
+
+    if (activeViewMode === "360") {
+      showToast("Confronto Giorno / Notte disponibile in Esterno 3D o Dollhouse 3D");
+      return;
+    }
+    if (cinema.active) cinema.stop();
+    try {
+      els.atmospherePopover?.hidePopover?.();
+    } catch {}
+
+    splitSavedTimeOfDay = atmosphere.targetTimeOfDay;
+    splitCompareActive = true;
+    els.btnSplitCompare?.setAttribute("aria-pressed", "true");
+    els.splitDayImg.classList.add("is-refreshing");
+
+    // 1. Snap to pure Day (13:00), wait 2 frames so WebGPU paints cleanly, and capture snapshot
+    atmosphere.setTimeOfDay(0, { instant: true });
+    applyAtmosphereToAllModes(0);
+    await waitFrames(2);
+    if (seq !== splitCompareSeq || !splitCompareActive) return;
+
+    const dayUrl = engine.captureSnapshot();
+    if (!dayUrl) {
+      splitCompareActive = false;
+      els.btnSplitCompare?.setAttribute("aria-pressed", "false");
+      showToast("Impossibile catturare confronto sul browser corrente");
+      return;
+    }
+    els.splitDayImg.src = dayUrl;
+    els.splitDayImg.classList.remove("is-refreshing");
+
+    // 2. Switch live canvas underneath to illuminated Night (22:30) with living water & fireflies!
+    atmosphere.setTimeOfDay(1, { instant: true });
+    syncAtmosphereUI(1);
+    applyAtmosphereToAllModes(1);
+    els.splitRange.value = "50";
+    els.splitCompare.style.setProperty("--split", "50%");
+    els.splitRange.setAttribute("aria-valuetext", "50% Giorno, 50% Notte");
+    els.splitCompare.hidden = false;
+    setRoomPhotoCardExpanded(false);
+    els.roomPhotoCard.hidden = true;
+    els.roomPhotoPill.hidden = true;
+    if (els.presetsDock) els.presetsDock.hidden = true;
+    if (els.dollhouseBar) els.dollhouseBar.hidden = true;
+    engine.requestRender();
+    showToast("Confronto Giorno / Notte attivo · trascina la tendina");
+  }
 
   // Matterport-grade 360° Cycles + Metric RG16 Depth-Morph Interior Engine
   let fpFovConeEl = null;
@@ -657,16 +859,32 @@ async function boot() {
         : `${tour360.nodes.length} nodi 6K`;
   }
 
-  function syncHybridChrome(isInterior360) {
-    els.btnViewExterior.setAttribute("aria-pressed", String(!isInterior360));
-    els.btnViewInterior360.setAttribute("aria-pressed", String(isInterior360));
-    els.navModeGroup.hidden = isInterior360;
-    els.sepNavMode.hidden = isInterior360;
-    els.btnTour.hidden = isInterior360;
-    els.btnFpExitExt.hidden = !isInterior360;
-    if (isInterior360) {
+  function syncHybridChrome(mode) {
+    activeViewMode = mode;
+    const isExt = mode === "exterior";
+    const isDh = mode === "dollhouse";
+    const is360 = mode === "360";
+
+    els.btnViewExterior.setAttribute("aria-pressed", String(isExt));
+    els.btnViewDollhouse?.setAttribute("aria-pressed", String(isDh));
+    els.btnViewInterior360.setAttribute("aria-pressed", String(is360));
+    els.navModeGroup.hidden = is360;
+    els.sepNavMode.hidden = is360;
+    els.btnFpExitExt.hidden = !is360;
+    if (els.dollhouseBar) els.dollhouseBar.hidden = !isDh || cinema.active || splitCompareActive;
+    if (els.presetsDock) els.presetsDock.hidden = isDh || cinema.active || splitCompareActive;
+
+    if (is360) {
       els.touchJoysticks.hidden = true;
       els.portalEnterPill.hidden = true;
+    } else if (isDh) {
+      els.touchJoysticks.hidden = !(nav.mode === "fly" && isTouch);
+      els.portalEnterPill.hidden = true;
+      els.tour360Tooltip.hidden = true;
+      els.subtitle.textContent = "Dollhouse 3D · Spaccato Architettonico Interattivo";
+      syncFloorplanActiveNode(null);
+      els.roomPhotoCard.hidden = true;
+      els.roomPhotoPill.hidden = true;
     } else {
       els.touchJoysticks.hidden = !(nav.mode === "fly" && isTouch);
       els.subtitle.textContent = exteriorSubtitle;
@@ -712,6 +930,7 @@ async function boot() {
   });
 
   async function enterInterior360(nodeId, opts = {}) {
+    if (splitCompareActive) setSplitCompare(false, { restoreTime: false });
     if (!tour360.nodes.length) {
       showToast("Manifest tour 360° non disponibile");
       return false;
@@ -721,26 +940,41 @@ async function boot() {
       tour360.getFirstRenderedNode();
     if (!desired) return false;
 
+    if (dollhouse.active) dollhouse.exit();
+    engine.scene.background = null;
+    atmosphere.setExteriorVisible(false);
+    const { intTint } = atmosphere.getLightingState();
+    tour360.setMoodTint(intTint[0], intTint[1], intTint[2]);
+
     const ok = await tour360.enter(desired.id, opts);
-    if (!ok) return false;
+    if (!ok) {
+      atmosphere.setExteriorVisible(true);
+      return false;
+    }
 
     nav.setEnabled(false);
-    engine.setSplatVisible(false);
-    syncHybridChrome(true);
-    if (!userClosedFloorplan && window.innerWidth >= 960) {
+    engine.setSplatVisible(false, { mode: "360", showHorizon: false });
+    syncHybridChrome("360");
+    if (!cinema.active && !userClosedFloorplan && window.innerWidth >= 960) {
       setFloorplanOpen(true);
     }
     engine.requestRender();
     return true;
   }
 
-  function exitInterior360({ flyToPreset = null, instant = false } = {}) {
+  function enterExteriorMode({ flyToPreset = null, instant = false } = {}) {
+    if (splitCompareActive) setSplitCompare(false, { restoreTime: false });
     if (tour360.active) {
       tour360.exit();
     }
-    engine.setSplatVisible(true);
+    if (dollhouse.active) {
+      dollhouse.exit();
+    }
+    engine.scene.background = null;
+    atmosphere.setExteriorVisible(true);
+    engine.setSplatVisible(true, { mode: "3dgs", showHorizon: true });
     nav.setEnabled(true);
-    syncHybridChrome(false);
+    syncHybridChrome("exterior");
     setFloorplanOpen(false);
     if (flyToPreset) {
       activePresetId = flyToPreset.id;
@@ -754,15 +988,127 @@ async function boot() {
         c.setAttribute("aria-pressed", String(isMatch));
         if (isMatch) c.scrollIntoView({ block: "nearest", inline: "nearest" });
       });
-      updateActivePhotoCTA(null, { autoExpand: !instant });
+      if (!cinema.active) {
+        updateActivePhotoCTA(null, { autoExpand: !instant });
+      }
+    } else if (!cinema.active) {
+      updateActivePhotoCTA(null, { autoExpand: false });
     }
     engine.requestRender();
+  }
+
+  function exitInterior360(opts = {}) {
+    enterExteriorMode(opts);
+  }
+
+  async function enterDollhouseMode({ walk = false, keepPose = false } = {}) {
+    if (splitCompareActive) setSplitCompare(false, { restoreTime: false });
+    if (tour360.active) {
+      tour360.exit();
+    }
+    setFloorplanOpen(false);
+    atmosphere.setExteriorVisible(false);
+    engine.setSplatVisible(false, { mode: "dollhouse", showHorizon: false });
+
+    try {
+      await dollhouse.enter({ walk });
+    } catch (err) {
+      console.error("[VillaViewer] Dollhouse load failed:", err);
+      showToast("Errore caricamento Dollhouse 3D");
+      enterExteriorMode();
+      return false;
+    }
+
+    dollhouse.setTimeOfDay(atmosphere.timeOfDay);
+    nav.setEnabled(true);
+    if (walk) {
+      nav.setMode("fly");
+      if (!keepPose) {
+        nav.setCameraPose([0.65, 1.48, 0.95], [0.2, 1.35, -8.5]);
+      }
+    } else {
+      nav.setMode("orbit");
+      if (!keepPose) {
+        nav.setCameraPose(DOLLHOUSE_HERO_POSE.position, DOLLHOUSE_HERO_POSE.target);
+      }
+    }
+    els.btnDhCutaway?.setAttribute("aria-pressed", String(!walk));
+    els.btnDhWalk?.setAttribute("aria-pressed", String(walk));
+    syncHybridChrome("dollhouse");
+    dollhouse.updateLabels(els.viewport.clientWidth, els.viewport.clientHeight);
+    engine.requestRender();
+    return true;
+  }
+
+  // v2.0 Guided Architectural Cinema Engine (Exterior 3DGS -> Golden Hour -> Dollhouse -> 360° -> Night Pool)
+  const cinema = new VillaCinemaEngine({
+    onSwitchMode: async (ch) => {
+      if (ch.mode === "exterior") {
+        enterExteriorMode({ instant: true });
+      } else if (ch.mode === "dollhouse") {
+        await enterDollhouseMode({ walk: false, keepPose: true });
+      } else if (ch.mode === "360" && ch.nodeId) {
+        await enterInterior360(ch.nodeId, { yawDeg: ch.yawStartDeg, instant: true });
+        setFloorplanOpen(false);
+        els.roomPhotoCard.hidden = true;
+        els.roomPhotoPill.hidden = true;
+      }
+    },
+    onPose: (pos, target) => {
+      nav.setCameraPose(pos, target);
+      engine.requestRender();
+    },
+    on360Look: (yawDeg, pitchDeg) => {
+      tour360.setLookDeg(yawDeg, pitchDeg);
+    },
+    onTimeOfDay: (tod) => {
+      atmosphere.setTimeOfDay(tod, { instant: true });
+      syncAtmosphereUI(tod);
+      applyAtmosphereToAllModes(tod);
+    },
+    onChapterChange: (ch, idx, total, paused) => {
+      if (els.cinemaKicker) els.cinemaKicker.textContent = `${ch.kicker} (${idx + 1}/${total})`;
+      if (els.cinemaTitle) els.cinemaTitle.textContent = ch.title;
+      if (els.cinemaCaption) els.cinemaCaption.textContent = ch.caption;
+      if (els.cinemaPlayLabel) els.cinemaPlayLabel.textContent = paused ? "Riprendi" : "Pausa";
+      els.btnCinemaPlay?.setAttribute("aria-pressed", String(paused));
+    },
+    onProgress: (_u, totalProgress) => {
+      if (els.cinemaProgressFill) {
+        els.cinemaProgressFill.style.width = `${(totalProgress * 100).toFixed(1)}%`;
+      }
+    },
+    onStop: (silent) => {
+      els.cinemaHud.hidden = true;
+      els.btnTour.setAttribute("aria-pressed", "false");
+      syncHybridChrome(activeViewMode);
+      if (activeViewMode !== "dollhouse") {
+        updateActivePhotoCTA(null, { autoExpand: false });
+      }
+      if (!silent) showToast("Modalità Cinema terminata");
+    },
+  });
+
+  async function toggleCinema() {
+    if (cinema.active) {
+      cinema.stop();
+      return;
+    }
+    if (splitCompareActive) setSplitCompare(false, { restoreTime: false });
+    setFloorplanOpen(false);
+    setRoomPhotoCardExpanded(false);
+    els.roomPhotoPill.hidden = true;
+    els.btnTour.setAttribute("aria-pressed", "true");
+    els.cinemaHud.hidden = false;
+    if (els.presetsDock) els.presetsDock.hidden = true;
+    if (els.dollhouseBar) els.dollhouseBar.hidden = true;
+    await cinema.start(0);
   }
 
   // Render & toggle contextual "Scheda Foto 8K" (auto-opens when exploring a room/zone)
   function setRoomPhotoCardExpanded(expanded, { animate = false } = {}) {
     roomPhotoExpanded = Boolean(expanded) && Boolean(activeRoomPhotoId);
-    if (!activeRoomPhotoId) {
+    if (!activeRoomPhotoId || activeViewMode === "dollhouse" || cinema.active || splitCompareActive) {
       els.roomPhotoCard.hidden = true;
       els.roomPhotoPill.hidden = true;
       return;
@@ -851,6 +1197,8 @@ async function boot() {
 
   async function selectPreset(preset, { fly = true, durationMs = 950 } = {}) {
     if (!preset) return;
+    if (cinema.active) cinema.stop({ silent: true });
+    if (splitCompareActive) setSplitCompare(false, { restoreTime: false });
     activePresetId = preset.id;
     els.btnTour.setAttribute("aria-pressed", "false");
 
@@ -880,8 +1228,8 @@ async function boot() {
     }
 
     // Exterior preset -> ensure we are in pure Exterior 3DGS v10.5 mode!
-    if (tour360.active) {
-      exitInterior360({ flyToPreset: preset, instant: !fly });
+    if (tour360.active || dollhouse.active) {
+      enterExteriorMode({ flyToPreset: preset, instant: !fly });
       if (fly) showToast(`Esterno 3D: ${preset.label}`);
       return;
     }
@@ -1306,16 +1654,29 @@ async function boot() {
     setPhotoZoom(1);
   });
 
-  // Wire primary Hybrid Mode & UI controls
+  // Wire primary Hybrid Mode & v2.0 UI controls
   els.btnViewExterior.addEventListener("click", () => {
-    if (tour360.active) {
-      const extPreset = activePresets.find((p) => p.category === "esterni") || activePresets[0];
-      exitInterior360({ flyToPreset: extPreset });
-      showToast("Esterno 3D (3DGS v10.5)");
+    if (cinema.active) cinema.stop({ silent: true });
+    if (activeViewMode !== "exterior") {
+      const extPreset =
+        activePresets.find((p) => p.id === activePresetId && p.category === "esterni") ||
+        activePresets.find((p) => p.category === "esterni") ||
+        activePresets[0];
+      enterExteriorMode({ flyToPreset: extPreset });
+      showToast("Esterno 3D (3DGS v10.5 · Acqua WebGPU)");
+    }
+  });
+
+  els.btnViewDollhouse?.addEventListener("click", async () => {
+    if (cinema.active) cinema.stop({ silent: true });
+    if (!dollhouse.active) {
+      const ok = await enterDollhouseMode({ walk: false });
+      if (ok) showToast("Dollhouse 3D · clicca una stanza per tuffarti nel 360°");
     }
   });
 
   els.btnViewInterior360.addEventListener("click", () => {
+    if (cinema.active) cinema.stop({ silent: true });
     if (!tour360.active) {
       const startNode = tour360.getFirstRenderedNode();
       if (startNode) {
@@ -1323,6 +1684,104 @@ async function boot() {
       } else {
         showToast("Tour 360° non disponibile");
       }
+    }
+  });
+
+  // Dollhouse 3D sub-controls (Cutaway Orbit vs Free 3D Walk inside villa vs Dive into nearest 360°)
+  els.btnDhCutaway?.addEventListener("click", () => {
+    if (!dollhouse.active) return;
+    dollhouse.setWalkMode(false);
+    nav.setMode("orbit");
+    nav.flyTo(DOLLHOUSE_HERO_POSE.position, DOLLHOUSE_HERO_POSE.target, 700);
+    els.btnDhCutaway.setAttribute("aria-pressed", "true");
+    els.btnDhWalk?.setAttribute("aria-pressed", "false");
+    showToast("Dollhouse 3D · Spaccato dall'alto");
+  });
+
+  els.btnDhWalk?.addEventListener("click", () => {
+    if (!dollhouse.active) return;
+    dollhouse.setWalkMode(true);
+    nav.setMode("fly");
+    nav.flyTo([0.65, 1.48, 0.95], [0.2, 1.35, -8.5], 700);
+    els.btnDhCutaway?.setAttribute("aria-pressed", "false");
+    els.btnDhWalk.setAttribute("aria-pressed", "true");
+    showToast("Cammina 3D Libero dentro la villa (WASD + mouse)");
+  });
+
+  els.btnDhEnter360?.addEventListener("click", () => {
+    if (!tour360.nodes.length) return;
+    const refPos = dollhouse.walkMode ? engine.camera.position : nav.orbit.target;
+    let bestNode = tour360.getFirstRenderedNode();
+    let bestDist = Infinity;
+    for (const n of tour360.nodes) {
+      if (!tour360.isNodeRendered(n.id) || !Array.isArray(n.pos)) continue;
+      const dx = n.pos[0] - refPos.x;
+      const dy = n.pos[1] - refPos.y;
+      const dz = n.pos[2] - refPos.z;
+      const d = Math.hypot(dx, dy, dz);
+      if (d < bestDist) {
+        bestDist = d;
+        bestNode = n;
+      }
+    }
+    if (bestNode) {
+      enterInterior360(bestNode.id, { yawDeg: bestNode.defaultYawDeg });
+      showToast(`Interni 360° 6K: ${bestNode.label}`);
+    }
+  });
+
+  // Atmosphere controls (Giorno / Tramonto / Notte + WebGPU water/fireflies + Split Compare)
+  els.atmospherePopover?.querySelectorAll(".atmo-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if (cinema.active) cinema.stop({ silent: true });
+      setTimeOfDay(Number(chip.dataset.tod), { instant: false, announce: true });
+    });
+  });
+
+  els.rangeTimeOfDay?.addEventListener("input", () => {
+    if (cinema.active) cinema.stop({ silent: true });
+    const t = Number(els.rangeTimeOfDay.value) / 100;
+    setTimeOfDay(t, { instant: true, announce: false });
+  });
+
+  els.chkLiveFx?.addEventListener("change", () => {
+    atmosphere.setLiveMotion(els.chkLiveFx.checked);
+    engine.requestRender();
+    showToast(
+      els.chkLiveFx.checked
+        ? "Acqua Piscina WebGPU e Brezza Ulivi attive"
+        : "Animazioni acqua e brezza in pausa",
+    );
+  });
+
+  els.btnSplitCompare?.addEventListener("click", () => {
+    setSplitCompare(!splitCompareActive);
+  });
+
+  els.splitRange?.addEventListener("input", () => {
+    const val = Number(els.splitRange.value);
+    els.splitCompare.style.setProperty("--split", `${val}%`);
+    els.splitRange.setAttribute("aria-valuetext", `${val}% Giorno, ${100 - val}% Notte`);
+  });
+
+  els.btnSplitClose?.addEventListener("click", () => {
+    setSplitCompare(false);
+  });
+
+  // Cinema Guided Tour controls
+  els.btnTour.addEventListener("click", () => {
+    void toggleCinema();
+  });
+  els.btnCinemaPrev?.addEventListener("click", () => void cinema.stepChapter(-1));
+  els.btnCinemaNext?.addEventListener("click", () => void cinema.stepChapter(1));
+  els.btnCinemaPlay?.addEventListener("click", () => cinema.togglePause());
+  els.btnCinemaExit?.addEventListener("click", () => cinema.stop());
+
+  // Gently pause Cinema when user directly interacts with the 3D canvas
+  engine.renderer.domElement.addEventListener("pointerdown", () => {
+    if (cinema.active && !cinema.paused) {
+      cinema.setPaused(true);
+      showToast("Cinema in pausa · esplora liberamente o premi Riprendi");
     }
   });
 
@@ -1341,7 +1800,7 @@ async function boot() {
   });
   els.btnFpExitExt.addEventListener("click", () => {
     const extPreset = activePresets.find((p) => p.category === "esterni") || activePresets[0];
-    exitInterior360({ flyToPreset: extPreset });
+    enterExteriorMode({ flyToPreset: extPreset });
   });
 
   els.portalEnterPill.addEventListener("click", () => {
@@ -1360,15 +1819,9 @@ async function boot() {
     }
   });
 
-  els.btnTour.addEventListener("click", () => {
-    if (tour360.active) return;
-    const next = !nav.autoTour;
-    nav.setAutoTour(next);
-    els.btnTour.setAttribute("aria-pressed", String(next));
-    showToast(next ? "Tour panoramico attivo" : "Tour panoramico in pausa");
-  });
-
   els.btnReset.addEventListener("click", () => {
+    if (cinema.active) cinema.stop({ silent: true });
+    if (splitCompareActive) setSplitCompare(false, { restoreTime: false });
     const hero = activePresets.find((p) => p.category === "esterni") || activePresets[0];
     if (hero) {
       setCategoryFilter("tutti");
@@ -1434,6 +1887,25 @@ async function boot() {
       return;
     }
     if (e.target.closest("input, select, textarea")) return;
+    if (e.key === "d" || e.key === "D") {
+      if (dollhouse.active) els.btnViewExterior.click();
+      else els.btnViewDollhouse?.click();
+      return;
+    }
+    if (e.key === "l" || e.key === "L") {
+      try {
+        els.atmospherePopover?.togglePopover?.();
+      } catch {}
+      return;
+    }
+    if (e.key === "g" || e.key === "G") {
+      void toggleCinema();
+      return;
+    }
+    if (e.key === "c" || e.key === "C") {
+      void setSplitCompare(!splitCompareActive);
+      return;
+    }
     if (e.key === "m" || e.key === "M") {
       setFloorplanOpen(els.floorplanPanel.hidden, { byUser: true });
       return;
@@ -1446,9 +1918,19 @@ async function boot() {
       }
       return;
     }
-    if (e.key === "Escape" && tour360.active) {
-      els.btnViewExterior.click();
-      return;
+    if (e.key === "Escape") {
+      if (cinema.active) {
+        cinema.stop();
+        return;
+      }
+      if (splitCompareActive) {
+        setSplitCompare(false);
+        return;
+      }
+      if (tour360.active || dollhouse.active) {
+        els.btnViewExterior.click();
+        return;
+      }
     }
     if (tour360.active) {
       const now = performance.now();
@@ -1532,20 +2014,39 @@ async function boot() {
     { nodeId: "C4_02_Salone_Centro", label: "Entra negli Interni 360° · Salone C4", pos: new THREE.Vector3(4.2, 1.4, -14.3) },
   ];
 
-  // Main animation loop (keeps Exterior 3DGS + Interior 360° Depth-Morph responsive at 60 FPS)
+  // Main animation loop (Exterior 3DGS + WebGPU TSL Water/Atmosphere + Dollhouse 3D + 360° + Cinema)
   let lastTime = performance.now();
+  let lastAppliedAtmoT = -1;
   engine.renderer.setAnimationLoop((now) => {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
+
+    if (cinema.active) {
+      cinema.update(dt);
+    }
+
+    const atmoDirty = atmosphere.update(dt, now);
+    if (atmoDirty) {
+      if (Math.abs(atmosphere.timeOfDay - lastAppliedAtmoT) > 0.002) {
+        lastAppliedAtmoT = atmosphere.timeOfDay;
+        applyAtmosphereToAllModes(atmosphere.timeOfDay);
+      }
+      engine.requestRender();
+    }
+
     if (tour360.active) {
       const moved360 = tour360.update(dt, now);
       if (moved360 && !els.floorplanPanel.hidden) {
         updateFloorplanLiveFov();
       }
     } else {
-      nav.update(dt, now);
-      // Show subtle Portal CTA when flying/orbiting close to Veranda or Corte Est entrance
-      if (tour360.nodes.length > 0) {
+      if (!cinema.active || cinema.paused) {
+        nav.update(dt, now);
+      }
+      if (dollhouse.active) {
+        dollhouse.updateLabels(els.viewport.clientWidth, els.viewport.clientHeight);
+      } else if (tour360.nodes.length > 0 && !cinema.active) {
+        // Show subtle Portal CTA when flying/orbiting close to Veranda or Corte Est entrance
         let hitPortal = null;
         for (const p of EXTERIOR_PORTALS) {
           if (!tour360.isNodeRendered(p.nodeId)) continue;
@@ -1660,11 +2161,19 @@ async function boot() {
         engine,
         nav,
         tour360,
+        atmosphere,
+        dollhouse,
+        cinema,
         presets: activePresets,
         photos,
         selectPresetById,
+        enterExteriorMode,
+        enterDollhouseMode,
         enterInterior360,
         exitInterior360,
+        setTimeOfDay,
+        setSplitCompare,
+        toggleCinema,
         setFloorplanOpen,
         openPhotoById: (id, mode = "single") => openPhotoDialog({ photoId: id, mode }),
       };

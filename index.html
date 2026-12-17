@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Villa Trulli · Esterni 3DGS HD + Interni 360° + Foto 8K</title>
-  <meta name="description" content="Esplorazione interattiva ibrida della Villa Trulli pugliese: Esterni 3D Gaussian Splatting v10.5, Interni 360° Cycles 6K con transizioni Depth-Morph stile Matterport, planimetria interattiva e portfolio 8K." />
+  <title>Villa Trulli v2.0 · Esterni 3DGS + Dollhouse 3D + Interni 360° + Foto 8K</title>
+  <meta name="description" content="Esplorazione architettonica ibrida v2.0 di Villa Trulli: Esterni 3DGS HD con Giorno/Tramonto/Notte e acqua WebGPU TSL, Dollhouse 3D spaccato interattivo, Interni 360° Cycles 6K, Modalità Cinema e Foto 8K." />
   <meta name="theme-color" content="#101418" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,6 +32,41 @@
         <progress id="loading-progress" class="loading-progress" max="100" value="0"></progress>
       </div>
     </div>
+
+    <!-- Live Day / Night Split-Screen Comparison Curtain (Giorno 13:00 | Notte 22:30) -->
+    <div id="split-compare" class="split-compare" hidden style="--split: 50%">
+      <img id="split-day-img" class="split-day-img" src="" alt="" aria-hidden="true" />
+      <div class="split-divider" aria-hidden="true">
+        <span class="split-handle">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="8 7 3 12 8 17" />
+            <polyline points="16 7 21 12 16 17" />
+          </svg>
+        </span>
+      </div>
+      <span class="split-tag split-tag-left" aria-hidden="true">Giorno · 13:00</span>
+      <span class="split-tag split-tag-right" aria-hidden="true">Notte · 22:30</span>
+      <input
+        id="split-range"
+        class="split-range"
+        type="range"
+        min="5"
+        max="95"
+        value="50"
+        aria-label="Cursore confronto Giorno e Notte"
+        aria-valuetext="50% Giorno, 50% Notte"
+      />
+      <button type="button" id="btn-split-close" class="split-close-btn" aria-label="Chiudi confronto Giorno e Notte">
+        <span>Chiudi confronto</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Projected 3D Room Pins overlay (active in Dollhouse 3D cutaway mode) -->
+    <div id="dollhouse-labels" class="dollhouse-labels" hidden aria-label="Stanze cliccabili nel Dollhouse 3D"></div>
 
     <!-- Dropzone feedback when dragging local .ply / .spz / .sog / .rad files -->
     <div id="drop-overlay" class="drop-overlay" hidden aria-hidden="true">
@@ -67,14 +102,22 @@
 
       <!-- Primary toolbar following WAI-ARIA + Modern Web Guidance toolbar pattern -->
       <div id="main-toolbar" class="glass-toolbar" role="toolbar" focusgroup="toolbar wrap" aria-label="Controlli visualizzatore 3D e 360°" aria-controls="scene-canvas-host">
-        <!-- Hybrid Mode Switch: Exterior 3DGS <-> Interior 360° Matterport -->
-        <div role="group" aria-label="Ambiente 3D o 360°" class="toolbar-group">
+        <!-- Hybrid Mode Switch: Exterior 3DGS <-> Dollhouse 3D <-> Interior 360° -->
+        <div role="group" aria-label="Modalità vista villa" class="toolbar-group">
           <button type="button" id="btn-view-exterior" class="tb-btn" aria-pressed="true" aria-label="Esterno 3D Gaussian Splatting" title="Esterno 3D libero (trulli, piscina, veranda, giardino)">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3L4.5 13h15L12 3z" />
               <path d="M6.5 13v7h11v-7" />
             </svg>
             <span class="tb-label">Esterno 3D</span>
+          </button>
+          <button type="button" id="btn-view-dollhouse" class="tb-btn" aria-pressed="false" aria-label="Dollhouse 3D spaccato architettonico" title="Spaccato Dollhouse 3D interattivo senza tetti (tasto D)">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+              <line x1="12" y1="22.08" x2="12" y2="12" />
+            </svg>
+            <span class="tb-label">Dollhouse</span>
           </button>
           <button type="button" id="btn-view-interior360" class="tb-btn" aria-pressed="false" aria-label="Interni 360° Cycles stile Matterport" title="Entra negli Interni 360° Cycles con navigazione Depth-Morph (tasto I)">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -97,7 +140,7 @@
             </svg>
             <span class="tb-label">Orbita</span>
           </button>
-          <button type="button" id="btn-mode-fly" class="tb-btn" aria-pressed="false" aria-label="Modalità Volo Libero" title="Volo Libero (WASD / Frecce + Q/E + trascina per guardare)">
+          <button type="button" id="btn-mode-fly" class="tb-btn hide-on-mobile" aria-pressed="false" aria-label="Modalità Volo Libero" title="Volo Libero (WASD / Frecce + Q/E + trascina per guardare)">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="3 11 22 2 13 21 11 13 3 11" />
             </svg>
@@ -107,7 +150,27 @@
 
         <span role="separator" aria-orientation="vertical" class="tb-sep"></span>
 
-        <div role="group" aria-label="Planimetria e Portfolio 8K" class="toolbar-group">
+        <div role="group" aria-label="Atmosfera, Cinema, Planimetria e Foto 8K" class="toolbar-group">
+          <button type="button" id="btn-atmosphere" class="tb-btn" popovertarget="atmosphere-popover" aria-haspopup="dialog" aria-expanded="false" aria-label="Luce Giorno, Tramonto, Notte e Acqua viva" title="Cambia ora del giorno (Giorno / Tramonto / Notte), Acqua viva e Confronto (tasto L)">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" />
+              <path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" />
+              <path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+            <span id="atmosphere-btn-label" class="tb-label">Giorno</span>
+          </button>
+          <button type="button" id="btn-tour" class="tb-btn" aria-pressed="false" aria-label="Avvia Modalità Cinema Tour Guidato" title="Tour Guidato Cinema su spline con didascalie (tasto G)">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+            <span class="tb-label">Cinema</span>
+          </button>
           <button type="button" id="btn-floorplan" class="tb-btn" aria-pressed="false" aria-controls="floorplan-panel" aria-label="Apri o chiudi Planimetria Interattiva" title="Planimetria Interattiva 38 nodi 360° (tasto M)">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -130,11 +193,6 @@
         <span role="separator" aria-orientation="vertical" class="tb-sep"></span>
 
         <div role="group" aria-label="Azioni rapide" class="toolbar-group">
-          <button type="button" id="btn-tour" class="tb-btn icon-only hide-on-mobile" aria-pressed="false" aria-label="Tour automatico" title="Avvia o ferma rotazione panoramica">
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="6 4 20 12 6 20 6 4" />
-            </svg>
-          </button>
           <button type="button" id="btn-reset" class="tb-btn icon-only hide-on-mobile" aria-label="Ripristina vista iniziale" title="Torna alla vista Hero">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -159,6 +217,58 @@
       </div>
     </div>
   </header>
+
+  <!-- Native Popover: Atmosfera Giorno / Tramonto / Notte + Acqua Viva + Confronto -->
+  <aside id="atmosphere-popover" popover="auto" class="atmosphere-popover" aria-label="Controlli luce, atmosfera e confronto Giorno/Notte">
+    <div class="popover-header">
+      <h2>Atmosfera &amp; Luce</h2>
+      <button type="button" class="close-btn" popovertarget="atmosphere-popover" popovertargetaction="hide" aria-label="Chiudi pannello atmosfera">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="atmo-presets" role="group" aria-label="Fascia oraria rapida">
+      <button type="button" class="atmo-chip" data-tod="0" aria-pressed="true">Giorno</button>
+      <button type="button" class="atmo-chip" data-tod="0.5" aria-pressed="false">Tramonto</button>
+      <button type="button" class="atmo-chip" data-tod="1" aria-pressed="false">Notte</button>
+    </div>
+
+    <div class="popover-section">
+      <label for="range-time-of-day" class="field-label">
+        Ora del Giorno <span id="time-of-day-val" class="mono-val">Giorno · 13:00</span>
+      </label>
+      <input
+        id="range-time-of-day"
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value="0"
+        class="field-range atmo-range"
+        aria-valuetext="Giorno, 13:00"
+      />
+    </div>
+
+    <div class="popover-section toggle-row">
+      <label for="chk-live-fx" class="checkbox-label">
+        <input id="chk-live-fx" type="checkbox" checked />
+        <span>Acqua Piscina WebGPU &amp; Brezza Ulivi</span>
+      </label>
+    </div>
+
+    <div class="popover-section atmo-actions">
+      <button type="button" id="btn-split-compare" class="atmo-compare-btn" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <line x1="12" y1="4" x2="12" y2="20" />
+        </svg>
+        <span>Confronto Giorno / Notte</span>
+      </button>
+    </div>
+  </aside>
 
   <!-- Native Popover settings panel (progressive disclosure, light-dismiss, top-layer) -->
   <aside id="settings-popover" popover="auto" class="settings-popover" aria-label="Impostazioni visualizzatore">
@@ -224,9 +334,10 @@
     <details class="controls-help">
       <summary>Comandi desktop e mobile</summary>
       <ul class="help-list">
-        <li><strong>Esterno 3D (3DGS v10.5):</strong> orbita o vola liberamente tra trulli, piscina, veranda e giardino (<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>Q</kbd>/<kbd>E</kbd> in Volo, <kbd>V</kbd> per cambiare).</li>
-        <li><strong>Interni 360° Cycles (stile Matterport):</strong> clicca <strong>Interni 360°</strong>, una stanza in basso o un punto sulla <strong>Planimetria</strong>. Trascina per guardarti intorno, clicca gli anelli sul pavimento o premi <kbd>W</kbd>/<kbd>S</kbd> per camminare con parallasse 3D Depth-Morph, rotella/pinch per zoom.</li>
-        <li><strong>Planimetria &amp; Foto 8K:</strong> premi <kbd>M</kbd> per aprire/chiudere la planimetria interattiva con cono FOV live, <kbd>P</kbd> per il render 8K Cycles della stanza corrente, <kbd>I</kbd> per entrare/uscire dagli interni, <kbd>R</kbd> per tornare all'esterno Hero.</li>
+        <li><strong>Esterno 3D &amp; Atmosfera:</strong> orbita o vola tra trulli, piscina e giardino (<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>Q</kbd>/<kbd>E</kbd>, <kbd>V</kbd> Orbita/Volo). Premi <kbd>L</kbd> per <strong>Giorno / Tramonto / Notte</strong> e <kbd>C</kbd> per il <strong>Confronto a tendina</strong>.</li>
+        <li><strong>Dollhouse 3D:</strong> premi <kbd>D</kbd> per lo spaccato architettonico 3D senza tetti, clicca una stanza per tuffarti nel 360° 6K oppure scegli <strong>Cammina 3D Libero</strong>.</li>
+        <li><strong>Interni 360° Cycles:</strong> premi <kbd>I</kbd> o clicca una stanza / planimetria (<kbd>M</kbd>). Trascina per guardarti intorno, clicca gli anelli sul pavimento o <kbd>W</kbd>/<kbd>S</kbd> per camminare.</li>
+        <li><strong>Cinema &amp; Foto 8K:</strong> premi <kbd>G</kbd> per il tour guidato <strong>Cinema</strong>, <kbd>P</kbd> per i render 8K Cycles, <kbd>R</kbd> per tornare alla vista Hero.</li>
       </ul>
     </details>
   </aside>
@@ -353,7 +464,7 @@
   </div>
 
   <!-- Hybrid Bottom Navigation Dock: category tabs + camera presets -->
-  <nav class="presets-dock" aria-label="Viste architettoniche esterni e interni">
+  <nav id="presets-dock" class="presets-dock" aria-label="Viste architettoniche esterni e interni">
     <div class="dock-stack">
       <div class="dock-meta-row">
         <div id="category-tabs" class="category-tabs" role="tablist" aria-label="Filtra ambienti della villa"></div>
@@ -361,6 +472,41 @@
       <div id="presets-strip" class="presets-strip" role="group" aria-label="Inquadrature predefinite"></div>
     </div>
   </nav>
+
+  <!-- Dollhouse 3D Bottom Sub-Controls (Cutaway Orbit vs Free 3D Walk inside Villa) -->
+  <div id="dollhouse-bar" class="dollhouse-bar" hidden role="toolbar" aria-label="Controlli Dollhouse 3D">
+    <button type="button" id="btn-dh-cutaway" class="dh-bar-btn" aria-pressed="true">Spaccato 3D</button>
+    <button type="button" id="btn-dh-walk" class="dh-bar-btn" aria-pressed="false">Cammina 3D Libero</button>
+    <button type="button" id="btn-dh-enter360" class="dh-bar-btn dh-bar-accent">Apri 360° 6K qui</button>
+  </div>
+
+  <!-- Guided Cinema Mode HUD Bar (Chapter captions, progress & playback controls) -->
+  <section id="cinema-hud" class="cinema-hud" hidden aria-label="Tour Guidato Modalità Cinema">
+    <div class="cinema-head">
+      <div class="cinema-copy">
+        <span id="cinema-kicker" class="cinema-kicker">CAPITOLO 01 · LA TENUTA</span>
+        <h2 id="cinema-title" class="cinema-title">Villa Trulli</h2>
+        <p id="cinema-caption" class="cinema-caption">—</p>
+      </div>
+      <div class="cinema-controls">
+        <button type="button" id="btn-cinema-prev" class="cinema-btn" aria-label="Capitolo precedente" title="Capitolo precedente">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+        </button>
+        <button type="button" id="btn-cinema-play" class="cinema-btn cinema-btn-main" aria-pressed="false" aria-label="Pausa o riprendi Cinema" title="Pausa / Riprendi">
+          <span id="cinema-play-label">Pausa</span>
+        </button>
+        <button type="button" id="btn-cinema-next" class="cinema-btn" aria-label="Capitolo successivo" title="Capitolo successivo">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
+        </button>
+        <button type="button" id="btn-cinema-exit" class="cinema-btn" aria-label="Esci da Modalità Cinema" title="Esci da Cinema (Esc)">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+    </div>
+    <div class="cinema-progress-track" aria-hidden="true">
+      <div id="cinema-progress-fill" class="cinema-progress-fill"></div>
+    </div>
+  </section>
 
   <!-- Native Modal Dialog: 8K Cycles Photo Lightbox & 24-Shot Architectural Portfolio -->
   <dialog id="photo-dialog" class="photo-dialog" closedby="any" aria-labelledby="photo-dialog-title">
