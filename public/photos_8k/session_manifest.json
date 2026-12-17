@@ -1,0 +1,485 @@
+{
+  "master": "Villa_Trulli_Cycles_v10.5_Interni.blend",
+  "revision": "v10.5-interni",
+  "profile": {
+    "resolution": [
+      7680,
+      4320
+    ],
+    "engine": "CYCLES",
+    "backend": "OPTIX",
+    "oidn_gpu": true,
+    "tile_size": 1024,
+    "persistent_data": true,
+    "format": "PNG_16BIT_RGB",
+    "light_preset": "DAY",
+    "max_session_hours": 4.0,
+    "cull_far_vegetation_interiors": true
+  },
+  "hardware": {
+    "gpu": "NVIDIA L4",
+    "vram_gb": 22.49,
+    "ram_total_gb": 52.96
+  },
+  "requested_total": 1,
+  "shots": {
+    "01_Esterno_Facciata_Est_Trulli": {
+      "label": "Facciata Est Trulli Hero",
+      "group": "esterni",
+      "camera": "Cam_01_East_Hero",
+      "frame": 1,
+      "ev": -0.2,
+      "samples": 32,
+      "noise_threshold": 0.04,
+      "max_bounces": 6,
+      "elapsed_s": 234.4,
+      "size_mb": 137.79,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797348707.2
+    },
+    "02_Esterno_Portale_Trulli_Dettaglio": {
+      "label": "Portale Centrale & Scalinata Trulli",
+      "group": "esterni",
+      "camera": "Cam_02_East_Portal_Stairs_Detail",
+      "frame": 1,
+      "ev": -0.2,
+      "samples": 32,
+      "noise_threshold": 0.04,
+      "max_bounces": 6,
+      "elapsed_s": 80.8,
+      "size_mb": 146.72,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797348788.3
+    },
+    "03_Esterno_Piscina_e_Veranda_SE": {
+      "label": "Piscina & Veranda Vista Sud-Est",
+      "group": "esterni",
+      "camera": "Cam_03_SE_3Quarter_Veranda_Pool",
+      "frame": 1,
+      "ev": -0.2,
+      "samples": 32,
+      "noise_threshold": 0.04,
+      "max_bounces": 6,
+      "elapsed_s": 80.7,
+      "size_mb": 143.31,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797348869.8
+    },
+    "04_Esterno_Piscina_Bordo_Vasca": {
+      "label": "Piscina Bordo Vasca & Ulivi",
+      "group": "esterni",
+      "camera": "Cam_Cinema_2m30s_Full",
+      "frame": 40,
+      "ev": -0.2,
+      "samples": 32,
+      "noise_threshold": 0.04,
+      "max_bounces": 6,
+      "elapsed_s": 75.5,
+      "size_mb": 136.44,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797348946.1
+    },
+    "05_Esterno_Veranda_Arcate_Limoni": {
+      "label": "Veranda ad Arcate in Pietra & Anfore",
+      "group": "esterni",
+      "camera": "Cam_Cinema_2m30s_Full",
+      "frame": 300,
+      "ev": -0.2,
+      "samples": 32,
+      "noise_threshold": 0.04,
+      "max_bounces": 6,
+      "elapsed_s": 93.4,
+      "size_mb": 157.91,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797349040.7
+    },
+    "06_Esterno_Piscina_e_Loggia_SW": {
+      "label": "Piscina & Loggia Vista Sud-Ovest",
+      "group": "esterni",
+      "camera": "Cam_06_SW_Pool_Loggia",
+      "frame": 1,
+      "ev": -0.2,
+      "samples": 32,
+      "noise_threshold": 0.04,
+      "max_bounces": 6,
+      "elapsed_s": 78.6,
+      "size_mb": 137.55,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797349121.5
+    },
+    "07_Esterno_Coni_Trulli_NE": {
+      "label": "Coni dei Trulli in Chiancarelle (NE)",
+      "group": "esterni",
+      "camera": "Cam_04_NE_3Quarter_Drum_Cones",
+      "frame": 1,
+      "ev": -0.2,
+      "samples": 32,
+      "noise_threshold": 0.04,
+      "max_bounces": 6,
+      "elapsed_s": 73.1,
+      "size_mb": 134.54,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797349196.6
+    },
+    "08_Esterno_Facciata_Ovest_Giardino": {
+      "label": "Facciata Ovest & Giardino Mediterraneo",
+      "group": "esterni",
+      "camera": "Cam_05_West_Elevation",
+      "frame": 1,
+      "ev": -0.2,
+      "samples": 32,
+      "noise_threshold": 0.04,
+      "max_bounces": 6,
+      "elapsed_s": 67.8,
+      "size_mb": 109.24,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797349266.6
+    },
+    "09_Drone_Panoramica_Aerea_Villa": {
+      "label": "Drone Panoramica Aerea Tenuta",
+      "group": "esterni",
+      "camera": "Cam_07_Aerial_ENE_Site",
+      "frame": 1,
+      "ev": -0.2,
+      "samples": 32,
+      "noise_threshold": 0.04,
+      "max_bounces": 6,
+      "elapsed_s": 97.3,
+      "size_mb": 171.33,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797349366.1
+    },
+    "10_Drone_Vista_DallAlto_Completa": {
+      "label": "Drone Vista Zenitale Completa Villa",
+      "group": "esterni",
+      "camera": "Cam_Cinema_2m30s_Full",
+      "frame": 3600,
+      "ev": -0.2,
+      "samples": 32,
+      "noise_threshold": 0.04,
+      "max_bounces": 6,
+      "elapsed_s": 95.9,
+      "size_mb": 171.12,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797349464.4
+    },
+    "11_Interno_Soggiorno_Lino": {
+      "label": "Soggiorno — Pietra, Lino & Infissi Verdi",
+      "group": "giorno",
+      "camera": "Cam_18_Salotto_di_lino",
+      "frame": 1,
+      "ev": 0.2,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 202.9,
+      "size_mb": 156.81,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797352825.2
+    },
+    "12_Interno_Sala_Pranzo_Tavola": {
+      "label": "Sala da Pranzo — Tavola in Rovere",
+      "group": "giorno",
+      "camera": "Cam_19_La_tavola",
+      "frame": 1,
+      "ev": 0.2,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 212.5,
+      "size_mb": 154.85,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797349881.5
+    },
+    "13_Interno_Cucina_Isola": {
+      "label": "Cucina Pugliese con Isola in Travertino",
+      "group": "giorno",
+      "camera": "Cam_20_Cucina_dalla_sala",
+      "frame": 1,
+      "ev": 0.22,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 180.3,
+      "size_mb": 147.05,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797350065.5
+    },
+    "14_Interno_Ingresso_Trulli": {
+      "label": "Ingresso & Volte in Pietra Trullo C1",
+      "group": "giorno",
+      "camera": "Cam_17_Interior_Ingresso_Disimp_C1",
+      "frame": 1,
+      "ev": 0.25,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 210.1,
+      "size_mb": 164.39,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797350279.4
+    },
+    "15_Interno_Salone_Camino_Trulli_C4": {
+      "label": "Salone Centrale Trulli C4 & Camino",
+      "group": "giorno",
+      "camera": "Cam_13_Interior_Trullo_Hall_C4",
+      "frame": 1,
+      "ev": 0.25,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 232.3,
+      "size_mb": 155.48,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797350516.1
+    },
+    "16_Camera_Master_Suite_C8": {
+      "label": "Master Suite Trullo C8",
+      "group": "camere",
+      "camera": "Cam_12_Interior_Master_Trullo",
+      "frame": 1,
+      "ev": 0.25,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 236.6,
+      "size_mb": 157.49,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797350757.2
+    },
+    "17_Camera_Matrimoniale_C3": {
+      "label": "Camera Matrimoniale Trullo C3",
+      "group": "camere",
+      "camera": "Cam_14_Interior_Bedroom_C3",
+      "frame": 1,
+      "ev": 0.25,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 233.1,
+      "size_mb": 157.7,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797350994.9
+    },
+    "18_Camera_Matrimoniale_C5": {
+      "label": "Camera Matrimoniale Trullo C5",
+      "group": "camere",
+      "camera": "Cam_23_Interior_Bedroom_C5",
+      "frame": 1,
+      "ev": 0.25,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 243.2,
+      "size_mb": 156.98,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797351243.1
+    },
+    "19_Camera_Matrimoniale_C7": {
+      "label": "Camera Matrimoniale Trullo C7",
+      "group": "camere",
+      "camera": "Cam_15_Interior_Bedroom_C7",
+      "frame": 1,
+      "ev": 0.25,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 232.5,
+      "size_mb": 156.34,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797351481.0
+    },
+    "20_Guardaroba_Master_R23": {
+      "label": "Cabina Armadio & Guardaroba Master",
+      "group": "camere",
+      "camera": "Cam_Cinema_2m30s_Full",
+      "frame": 2317,
+      "ev": 0.25,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 215.9,
+      "size_mb": 152.32,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797351702.8
+    },
+    "21_Bagno_Spa_Principale_720": {
+      "label": "Bagno Spa Principale (7.20 mq)",
+      "group": "bagni",
+      "camera": "Cam_Cinema_2m30s_Full",
+      "frame": 1935,
+      "ev": 0.25,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 202.9,
+      "size_mb": 149.73,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797351911.6
+    },
+    "22_Bagno_EnSuite_483": {
+      "label": "Bagno En-Suite Camera C3 (4.83 mq)",
+      "group": "bagni",
+      "camera": "Cam_Cinema_2m30s_Full",
+      "frame": 1455,
+      "ev": 0.25,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 184.5,
+      "size_mb": 149.66,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797352102.2
+    },
+    "23_Bagno_Master_Suite_690": {
+      "label": "Bagno Master Suite (6.90 mq)",
+      "group": "bagni",
+      "camera": "Cam_Cinema_2m30s_Full",
+      "frame": 2425,
+      "ev": 0.25,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 204.3,
+      "size_mb": 150.39,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797352313.0
+    },
+    "24_Bagno_Ospiti_WC_497": {
+      "label": "Bagno Ospiti En-Suite C7 (4.97 mq)",
+      "group": "bagni",
+      "camera": "Cam_Cinema_2m30s_Full",
+      "frame": 2849,
+      "ev": 0.25,
+      "samples": 48,
+      "noise_threshold": 0.04,
+      "max_bounces": 8,
+      "elapsed_s": 202.7,
+      "size_mb": 147.45,
+      "bit_depth": 16,
+      "resolution": [
+        7680,
+        4320
+      ],
+      "completed_at_epoch": 1797352522.8
+    }
+  },
+  "benchmark": {
+    "first_shot_elapsed_s": 234.4,
+    "est_ext_steady_s": 206.2,
+    "est_int_steady_s": 278.4,
+    "remaining_ext": 9,
+    "remaining_int": 14,
+    "remaining_budget_min": 228.0,
+    "projected_total_min": 95.9,
+    "calibration_mode": "CONSERVATIVE",
+    "adjusted": false,
+    "active_ext_samples": 32,
+    "active_int_samples": 48,
+    "active_noise_threshold": 0.04
+  },
+  "completed_count": 1,
+  "remaining_tags": [],
+  "elapsed_session_min": 3.46,
+  "status": "COMPLETE",
+  "interior_vegetation_culling": {
+    "hidden_collections": 2,
+    "hidden_objects": 299,
+    "hidden_polygons": 39465061,
+    "hidden_gn_modifiers": 1,
+    "preserved_near_window_objects": 218,
+    "radius_m": 28.0
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "villa-trulli-3dgs-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Photorealistic 3D Gaussian Splatting web viewer for Villa Trulli (Three.js + Gaussian-Splat-Lite)",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "gaussian-splat-lite": "^1.11.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.4"
+  }
+}
