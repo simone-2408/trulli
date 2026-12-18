@@ -11,8 +11,8 @@ const grid = JSON.parse(readFileSync(asset("models/walk_surface.json")));
 
 test("all panorama cameras have a single room, calibrated angles and aligned assets", () => {
   const rooms = prepareRooms(nodes);
-  assert.equal(rooms.length, 19);
-  assert.equal(nodes.length, 40);
+  assert.equal(rooms.length, 20);
+  assert.equal(nodes.length, 45);
   const ids = rooms.flatMap(room => room.points.map(n => n.id));
   assert.equal(ids.length, nodes.length);
   assert.equal(new Set(ids).size, nodes.length);
@@ -35,7 +35,7 @@ test("all panorama cameras have a single room, calibrated angles and aligned ass
 
 test("every camera starts on floor reachable from the veranda, including the C3 passage", () => {
   const surface = createWalkSurface(grid);
-  const { x0, z0, resolution, width, height, runs } = grid;
+  const { x0, z0, resolution, width, height, runs, base = -1, step = 0.01 } = grid;
   const floor = [];
   for (let i = 0; i < runs.length; i += 2) {
     for (let j = 0; j < runs[i + 1]; j++) floor.push(runs[i]);
@@ -58,7 +58,7 @@ test("every camera starts on floor reachable from the veranda, including the C3 
     surface.place(p);
     assert.ok(p.distanceTo(origin) < 0.4, n.id);
     assert.ok(visited.has(index(p.x, p.z)), n.id);
-    assert.ok(Math.abs((floor[index(p.x, p.z)] - 100) / 100 - n.floorYThree) < .22, n.id);
+    assert.ok(Math.abs(base + floor[index(p.x, p.z)] * step - n.floorYThree) < .22, n.id);
   }
 });
 
@@ -107,6 +107,8 @@ test("rooms and new garage cameras lie inside the enlarged plan", () => {
     assert.ok(x > b.xmin && x < b.xmax && z > b.zmin && z < b.zmax,n.id);
   }
   assert.equal(prepareRooms(nodes).find(r=>r.title==="Garage").points.length,2);
+  assert.equal(prepareRooms(nodes).find(r=>r.title==="Veranda").points.length,4);
+  assert.equal(prepareRooms(nodes).find(r=>r.title==="Solarium e piscina").points.length,2);
 });
 
 

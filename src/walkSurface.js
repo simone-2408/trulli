@@ -6,7 +6,7 @@ export async function loadWalkSurface() {
   return createWalkSurface(await response.json());
 }
 
-export function createWalkSurface({ x0, z0, resolution, width, height, runs }) {
+export function createWalkSurface({ x0, z0, resolution, width, height, runs, base = -1, step = 0.01 }) {
   const floor = new Uint8Array(width * height);
   let start = 0;
   for (let i = 0; i < runs.length; i += 2) {
@@ -37,8 +37,8 @@ export function createWalkSurface({ x0, z0, resolution, width, height, runs }) {
       p.x += dx;
       p.z += dz;
     },
-    move(p, direction, step, dt) {
-      const dx = direction.x * step, dz = direction.z * step;
+    move(p, direction, stepDist, dt) {
+      const dx = direction.x * stepDist, dz = direction.z * stepDist;
       // Substeps stop a large scroll event jumping through a wall. Move each
       // axis independently so the visitor slides along the clear side.
       const count = Math.ceil(Math.hypot(dx, dz) * resolution * 1.5);
@@ -46,9 +46,9 @@ export function createWalkSurface({ x0, z0, resolution, width, height, runs }) {
         if (at(p.x + dx / count, p.z)) p.x += dx / count;
         if (at(p.x, p.z + dz / count)) p.z += dz / count;
       }
-      eye = Math.min(1.7, Math.max(1.06, eye + direction.y * step));
+      eye = Math.min(1.7, Math.max(1.06, eye + direction.y * stepDist));
       const level = at(p.x, p.z);
-      if (level) p.y += (level / 100 - 1 + eye - p.y) * (1 - Math.exp(-14 * dt));
+      if (level) p.y += (base + level * step + eye - p.y) * (1 - Math.exp(-14 * dt));
     },
   };
 }

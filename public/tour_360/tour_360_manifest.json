@@ -1,5 +1,5 @@
 {
-  "version": "villa_trulli_v109_interni",
+  "version": "villa_trulli_v1010_veranda_piscina",
   "generatedAt": "2026-12-17T11:18:11Z",
   "sceneOriginBlender": [
     -4.0,
@@ -19,18 +19,18 @@
   "floorplan": {
     "image": "floorplan.png",
     "width": 600,
-    "height": 1230,
+    "height": 1485,
     "boundsBlender": {
       "xmin": -17,
-      "xmax": 3,
-      "ymin": -1,
+      "xmax": 4,
+      "ymin": -12,
       "ymax": 40
     },
     "boundsThree": {
       "xmin": -13,
-      "xmax": 7,
+      "xmax": 8,
       "zmin": -29,
-      "zmax": 12
+      "zmax": 23
     }
   },
   "nodes": [
@@ -38,7 +38,7 @@
       "id": "P01_Veranda_Est",
       "label": "Veranda \u00b7 Ingresso Soggiorno",
       "category": "portali",
-      "isPortal": true,
+      "isPortal": false,
       "linkedPresetId": "Link_VerandaSogg_Thr02",
       "photoId": "05_Esterno_Veranda_Arcate_Limoni",
       "blenderPos": [
@@ -46,18 +46,19 @@
         7.75,
         1.13
       ],
-      "floorZBlender": -0.35,
+      "floorZBlender": -0.497,
       "posThree": [
         1.15,
         1.13,
         3.25
       ],
-      "floorYThree": -0.35,
+      "floorYThree": -0.497,
       "defaultYawDeg": -0.0,
       "clearanceM": 0.555,
       "neighbors": [
         "S01_Soglia_Veranda",
-        "S02_Soggiorno_Centro"
+        "S02_Soggiorno_Centro",
+        "V03_Veranda_Tavolo"
       ],
       "depthUrl": "./tour_360/depths/P01_Veranda_Est_depth.png",
       "panoUrl": "./tour_360/panos/P01_Veranda_Est.webp",
@@ -1217,6 +1218,143 @@
       "panoMasterFile": "B24_02_BagnoOspiti_Centro.png"
     },
     {
+      "id": "V03_Veranda_Tavolo",
+      "label": "Veranda \u00b7 Tavolo al fresco",
+      "category": "portali",
+      "isPortal": false,
+      "linkedPresetId": null,
+      "photoId": "05_Esterno_Veranda_Arcate_Limoni",
+      "defaultYawDeg": -12,
+      "floorZBlender": -0.499,
+      "floorYThree": -0.499,
+      "neighbors": [
+        "P01_Veranda_Est",
+        "V02_Veranda_Angolo"
+      ],
+      "panoUrl": "./tour_360/panos/V03_Veranda_Tavolo.webp",
+      "depthUrl": "./tour_360/depths/V03_Veranda_Tavolo_depth.png",
+      "blenderPos": [
+        -1.8,
+        4.4,
+        1.0
+      ],
+      "posThree": [
+        2.2,
+        1.0,
+        6.6
+      ]
+    },
+    {
+      "id": "V02_Veranda_Angolo",
+      "label": "Veranda \u00b7 Angolo arcate",
+      "category": "portali",
+      "isPortal": false,
+      "linkedPresetId": null,
+      "photoId": "05_Esterno_Veranda_Arcate_Limoni",
+      "defaultYawDeg": 0,
+      "floorZBlender": -0.5,
+      "floorYThree": -0.5,
+      "neighbors": [
+        "V03_Veranda_Tavolo",
+        "V01_Veranda_Salotto",
+        "V04_Solarium_Piscina"
+      ],
+      "panoUrl": "./tour_360/panos/V02_Veranda_Angolo.webp",
+      "depthUrl": "./tour_360/depths/V02_Veranda_Angolo_depth.png",
+      "blenderPos": [
+        -2.85,
+        1.65,
+        1.0
+      ],
+      "posThree": [
+        1.15,
+        1.0,
+        9.35
+      ]
+    },
+    {
+      "id": "V01_Veranda_Salotto",
+      "label": "Veranda \u00b7 Salotto e garage",
+      "category": "portali",
+      "isPortal": false,
+      "linkedPresetId": null,
+      "photoId": "05_Esterno_Veranda_Arcate_Limoni",
+      "defaultYawDeg": -20,
+      "floorZBlender": -0.484,
+      "floorYThree": -0.484,
+      "neighbors": [
+        "V02_Veranda_Angolo",
+        "GAR01_Soglia",
+        "V04_Solarium_Piscina"
+      ],
+      "panoUrl": "./tour_360/panos/V01_Veranda_Salotto.webp",
+      "depthUrl": "./tour_360/depths/V01_Veranda_Salotto_depth.png",
+      "blenderPos": [
+        -7.4,
+        1.05,
+        1.02
+      ],
+      "posThree": [
+        -3.4,
+        1.02,
+        9.95
+      ]
+    },
+    {
+      "id": "V04_Solarium_Piscina",
+      "label": "Solarium \u00b7 Pergola e piscina",
+      "category": "portali",
+      "isPortal": true,
+      "linkedPresetId": null,
+      "photoId": "03_Esterno_Piscina_e_Veranda_SE",
+      "defaultYawDeg": 165,
+      "floorZBlender": -1.08,
+      "floorYThree": -1.08,
+      "neighbors": [
+        "V02_Veranda_Angolo",
+        "V01_Veranda_Salotto",
+        "V05_Bordo_Piscina"
+      ],
+      "panoUrl": "./tour_360/panos/V04_Solarium_Piscina.webp",
+      "depthUrl": "./tour_360/depths/V04_Solarium_Piscina_depth.png",
+      "blenderPos": [
+        -5.2,
+        -6.2,
+        0.46
+      ],
+      "posThree": [
+        -1.2,
+        0.46,
+        17.2
+      ]
+    },
+    {
+      "id": "V05_Bordo_Piscina",
+      "label": "Piscina \u00b7 Bordo vasca",
+      "category": "portali",
+      "isPortal": false,
+      "linkedPresetId": null,
+      "photoId": "04_Esterno_Piscina_Bordo_Vasca",
+      "defaultYawDeg": -145,
+      "floorZBlender": -2.3,
+      "floorYThree": -2.3,
+      "neighbors": [
+        "V04_Solarium_Piscina"
+      ],
+      "panoUrl": "./tour_360/panos/V05_Bordo_Piscina.webp",
+      "depthUrl": "./tour_360/depths/V05_Bordo_Piscina_depth.png",
+      "blenderPos": [
+        -3.2,
+        -9.5,
+        -0.8
+      ],
+      "posThree": [
+        0.8,
+        -0.8,
+        20.5
+      ]
+    },
+    {
       "id": "GAR01_Soglia",
       "label": "Garage",
       "category": "portali",
@@ -1227,7 +1365,8 @@
       "floorZBlender": -0.487,
       "floorYThree": -0.487,
       "neighbors": [
-        "GAR02_Fianco"
+        "GAR02_Fianco",
+        "V01_Veranda_Salotto"
       ],
       "panoUrl": "./tour_360/panos/GAR01_Soglia.webp",
       "depthUrl": "./tour_360/depths/GAR01_Soglia_depth.png",

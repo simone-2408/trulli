@@ -66,7 +66,16 @@ const rooms = [
     ["B24_01_BagnoOspiti_Ingr", "Dalla camera", 17, -12],
     ["B24_02_BagnoOspiti_Centro", "Sotto l’oblò", 108, -32, 111],
   ]],
-  ["Veranda", [["P01_Veranda_Est", "Verso il soggiorno", 1, -6]]],
+  ["Veranda", [
+    ["P01_Veranda_Est", "Verso il soggiorno", 1, -6],
+    ["V03_Veranda_Tavolo", "Tavolo al fresco", -12, -10, -18],
+    ["V02_Veranda_Angolo", "Angolo arcate", 0, -7, -8],
+    ["V01_Veranda_Salotto", "Salotto e uscita garage", -20, -10, -24],
+  ]],
+  ["Solarium e piscina", [
+    ["V04_Solarium_Piscina", "Pergola e piscina", 165, -13, 172],
+    ["V05_Bordo_Piscina", "Bordo piscina", -145, -14, -150],
+  ]],
   ["Garage", [
     ["GAR01_Soglia", "Dalla veranda", -35, -13, -39],
     ["GAR02_Fianco", "Dal portone", 146, -18, 142],

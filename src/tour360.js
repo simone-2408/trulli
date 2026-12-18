@@ -623,14 +623,14 @@ export class VillaTour360Engine {
         { kind: "node", targetNode: nb });
     }
     if (cur.isPortal && !this._hotspotMeshes.some(m => m.userData.targetNode?.isPortal)) {
-      const veranda = cur.id === "P01_Veranda_Est" || cur.id === "S01_Soglia_Veranda";
+      const veranda = cur.id === "P01_Veranda_Est" || cur.id === "S01_Soglia_Veranda" || cur.id.startsWith("V0");
       const pos = new THREE.Vector3(...cur.posThree);
       pos.y = cur.floorYThree + 0.03;
-      pos[veranda ? "z" : "x"] += 1.85;
+      pos[veranda ? "z" : "x"] += cur.id === "V04_Solarium_Piscina" ? 1.55 : 1.85;
       place(pos, {
         kind: "exit",
         exitPreset: veranda ? "Hero_02_Pool_Veranda" : "Hero_05_Trulli_Arch",
-        exitLabel: veranda ? "Esci verso la piscina" : "Esci nella corte est",
+        exitLabel: veranda ? "Esci verso la piscina 3D" : "Esci nella corte est",
       });
     }
     this.hotspotsGroup.visible = !this._morph && !this.clean;
