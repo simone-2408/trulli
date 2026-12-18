@@ -1,18 +1,19 @@
 import * as THREE from "three";
 
-const SPHERE_SEG_U = 112;
-const SPHERE_SEG_V = 56;
-const WALK_DURATION_MS = 740;
-const MIN_FOV = 36;
-const MAX_FOV = 88;
-const DEFAULT_FOV_DESKTOP = 66;
-const DEFAULT_FOV_PORTRAIT = 78;
-const MAX_CACHE_NODES = 8;
+import { prepareRooms } from "./rooms.js";
 
-function getDefaultFovForViewport(dom) {
-  const w = dom?.clientWidth || window.innerWidth || 1440;
-  const h = dom?.clientHeight || window.innerHeight || 900;
-  return w / Math.max(h, 1) < 0.85 ? DEFAULT_FOV_PORTRAIT : DEFAULT_FOV_DESKTOP;
+const MIN_FOV = 34;
+const MAX_FOV = 88;
+const rad = THREE.MathUtils.degToRad;
+
+function framing(dom, node) {
+  const aspect = (dom.clientWidth || innerWidth) / Math.max(dom.clientHeight || innerHeight, 1);
+  // Preserve the verticals at wide aspect ratios. Keep the furniture in frame on a phone.
+  const close = /^(C[3578]_|B24_|GAR)/.test(node?.id);
+  const halfWidth = close ? 1.16 : .94;
+  const fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan(halfWidth / aspect)), 45, 80);
+  const yaw = aspect < 0.86 ? node?.portraitYaw : node?.yaw;
+  return { yaw: yaw ?? node?.defaultYawDeg ?? 0, pitch: node?.pitch ?? -6, fov };
 }
 
 function easeInOutCubic(t) {
@@ -79,91 +80,14 @@ function decodeRg16Depth(img, depthMin, depthMax) {
   return { data: out, width: w, height: h };
 }
 
-/**
- * Builds an inward-facing, exact Blender-Cycles-aligned equirectangular 3D sphere mesh
- * whose vertices are displaced radially by the exact metric BVH depth map!
- *
- * Orientation matches Blender Cycles EQUIRECTANGULAR with rotation_euler=(pi/2, 0, 0)
- * in Three.js Y-up space (rotX = -pi/2 from Blender Z-up):
- *   u = 0.50 -> Three.js -Z (Blender +Y North)
- *   u = 0.75 -> Three.js +X (Blender +X East)
- *   u = 0.25 -> Three.js -X (Blender -X West)
- *   u = 0/1  -> Three.js +Z (Blender -Y South)
- *   v = 1.00 -> Three.js +Y (Blender +Z Up)
- *   v = 0.00 -> Three.js -Y (Blender -Z Down)
- */
-function buildDepthDisplacedSphere(depthBuf, segU = SPHERE_SEG_U, segV = SPHERE_SEG_V) {
-  const cols = segU + 1;
-  const rows = segV + 1;
-  const vertCount = cols * rows;
-  const positions = new Float32Array(vertCount * 3);
-  const uvs = new Float32Array(vertCount * 2);
-
-  const dw = depthBuf ? depthBuf.width : 0;
-  const dh = depthBuf ? depthBuf.height : 0;
-  const dd = depthBuf ? depthBuf.data : null;
-
-  let vi = 0;
-  let ui = 0;
-  for (let iy = 0; iy < rows; iy++) {
-    // v in [0..1]: 0 = South pole (-Y), 1 = North pole (+Y)
-    const v = iy / segV;
-    const theta = (v - 0.5) * Math.PI;
-    const cosT = Math.cos(theta);
-    const sinT = Math.sin(theta);
-
-    // Canvas row 0 is top of image (v = 1)
-    const dRow = dd ? clamp(Math.round((1.0 - v) * (dh - 1)), 0, dh - 1) : 0;
-
-    for (let ix = 0; ix < cols; ix++) {
-      const u = ix / segU;
-      const phi = (u - 0.5) * Math.PI * 2.0;
-
-      const dx = cosT * Math.sin(phi);
-      const dy = sinT;
-      const dz = -cosT * Math.cos(phi);
-
-      let radius = 4.0;
-      if (dd) {
-        const dCol = clamp(Math.floor(u * dw) % dw, 0, dw - 1);
-        // Clamp softly so depth-morph never spikes or clips near plane
-        radius = clamp(dd[dRow * dw + dCol], 0.42, 16.0);
-      }
-
-      positions[vi++] = dx * radius;
-      positions[vi++] = dy * radius;
-      positions[vi++] = dz * radius;
-      uvs[ui++] = u;
-      uvs[ui++] = v;
-    }
-  }
-
-  // Inward-facing triangle indices so FrontSide renders cleanly from inside the room!
-  const indices = new Uint32Array(segU * segV * 6);
-  let ii = 0;
-  for (let iy = 0; iy < segV; iy++) {
-    for (let ix = 0; ix < segU; ix++) {
-      const a = iy * cols + ix;
-      const b = a + 1;
-      const c = (iy + 1) * cols + ix;
-      const d = c + 1;
-      // Viewing from origin toward -Z: +u goes right (+X), +v goes up (+Y).
-      // CCW when viewed from inside (origin) is (a, b, c) and (b, d, c),
-      // whose cross product (b-a)x(c-a) = (+X)x(+Y) = +Z points INWARD toward the camera!
-      indices[ii++] = a;
-      indices[ii++] = b;
-      indices[ii++] = c;
-      indices[ii++] = b;
-      indices[ii++] = d;
-      indices[ii++] = c;
-    }
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
-  geo.setIndex(new THREE.BufferAttribute(indices, 1));
-  return geo;
+// The depth PNG is for visibility tests, not texture projection. Displacing a
+// coarse sphere bends straight architectural lines across depth discontinuities.
+// A sphere facing inwards, U=0.5 -> -Z, U=0.75 -> +X, matches Blender Cycles.
+function panoramaGeometry() {
+  const geometry = new THREE.SphereGeometry(5, 288, 144);
+  geometry.scale(-1, 1, 1);
+  geometry.rotateY(-Math.PI / 2);
+  return geometry;
 }
 
 /**
@@ -175,7 +99,7 @@ function createFloorRingMesh({ isExit = false } = {}) {
   const accentColor = isExit ? 0xf5c08a : 0xd9975b;
 
   // Soft dark contrast halo underneath so ring pops subtly on sunlit travertine floors
-  const shadowGeo = new THREE.RingGeometry(0.13, 0.215, 40);
+  const shadowGeo = new THREE.RingGeometry(0.135, 0.206, 56);
   shadowGeo.rotateX(-Math.PI / 2);
   const shadowMat = new THREE.MeshBasicMaterial({
     color: 0x0e1216,
@@ -191,7 +115,7 @@ function createFloorRingMesh({ isExit = false } = {}) {
   group.add(shadow);
 
   // Outer sleek architectural ring
-  const outerGeo = new THREE.RingGeometry(0.145, 0.195, 40);
+  const outerGeo = new THREE.RingGeometry(0.149, 0.186, 56);
   outerGeo.rotateX(-Math.PI / 2);
   const outerMat = new THREE.MeshBasicMaterial({
     color: baseColor,
@@ -242,10 +166,6 @@ function createFloorRingMesh({ isExit = false } = {}) {
   return group;
 }
 
-/**
- * Matterport-grade 360° Cycles 6K + Metric RG16 Depth-Morph engine integrated into Three.js.
- * Works identically on WebGPURenderer and WebGL2Renderer at locked 60 FPS.
- */
 export class VillaTour360Engine {
   constructor(scene, camera, domElement, { onNodeChange, onExitToExterior, onStatus, onDirty, onHover } = {}) {
     this.scene = scene;
@@ -277,10 +197,15 @@ export class VillaTour360Engine {
 
     // LRU cache of loaded node resources: id -> { mesh, material, texture, geometry, depthBuf, lastUsed }
     this.nodeCache = new Map();
+    this.geometry = panoramaGeometry();
+    this.cacheLimit = matchMedia("(pointer: coarse)").matches ? 3 : 5;
+    this.requestId = 0;
+    this.pendingId = null;
+    this.projectionIds = [];
+    this.reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     this.loadingPromises = new Map();
-    this.availablePanos = new Set();
     this.renderedFilter = null; // null = all 38 nodes ready; Set<id> = partial local preview subset
-    this.brightness = 1.04; // exact Cycles sRGB + subtle 4% architectural lift (adjustable in Settings)
+    this.brightness = 1.0;
     this.moodTint = [1.0, 1.0, 1.0]; // Day / Sunset / Night warm interior mood multiplier
 
     // Camera look state (Euler yaw around +Y from -Z toward +X; pitch in [-1.32, +1.32])
@@ -288,19 +213,12 @@ export class VillaTour360Engine {
     this.pitch = 0;
     this.targetYaw = 0;
     this.targetPitch = 0;
-    this.fov = getDefaultFovForViewport(domElement);
+    this.fov = framing(this.dom).fov;
     this.targetFov = this.fov;
 
-    // Active 3D depth-morph transition state
+    // A transition keeps both captures centred on the optical axis.
     this._morph = null;
-    this._activeMesh = null;
     this._hotspotMeshes = [];
-
-    // Floor cursor hover ring (glides on the real floor plane like Matterport!)
-    this.cursorRing = createFloorRingMesh({ isExit: false });
-    this.cursorRing.scale.setScalar(0.75);
-    this.cursorRing.visible = false;
-    this.hotspotsGroup.add(this.cursorRing);
 
     // Pointer / touch drag & click state
     this._pointerDown = false;
@@ -314,8 +232,7 @@ export class VillaTour360Engine {
     this._pointers = new Map();
     this._raycaster = new THREE.Raycaster();
     this._ndc = new THREE.Vector2();
-    this._floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    this._hitPt = new THREE.Vector3();
+    this.rooms = [];
 
     this._bindEvents();
   }
@@ -331,6 +248,7 @@ export class VillaTour360Engine {
     } else {
       this.renderedFilter = null;
     }
+    this.rooms = prepareRooms(this.nodes.filter(n => this.isNodeRendered(n.id)));
     return this.manifest;
   }
 
@@ -364,6 +282,7 @@ export class VillaTour360Engine {
     let best = null;
     let bestD = maxDist;
     for (const n of this.nodes) {
+      if (!this.isNodeRendered(n.id)) continue;
       const dx = n.posThree[0] - posVec.x;
       const dy = n.posThree[1] - posVec.y;
       const dz = n.posThree[2] - posVec.z;
@@ -376,186 +295,122 @@ export class VillaTour360Engine {
     return best;
   }
 
-  /** Enter 360° Matterport interior mode at the requested node ID, optionally preserving current look direction. */
-  async enter(nodeId, { preserveOrientation = false, yawDeg = null, pitchDeg = 0 } = {}) {
-    const node = this.nodesById.get(nodeId) || this.nodesById.get(this.manifest?.startNodeId) || this.nodes[0];
-    if (!node) return false;
-
-    const wasActive = this.active;
-    let initYaw = (yawDeg !== null ? yawDeg : node.defaultYawDeg ?? 0) * (Math.PI / 180);
-    let initPitch = (pitchDeg || 0) * (Math.PI / 180);
-
-    if (preserveOrientation) {
-      const fwd = new THREE.Vector3();
-      this.camera.getWorldDirection(fwd);
-      initYaw = Math.atan2(fwd.x, -fwd.z);
-      initPitch = clamp(Math.asin(clamp(fwd.y, -0.98, 0.98)), -1.15, 1.15);
-    }
-
-    if (wasActive && this.currentNode && this.currentNode.id !== node.id) {
-      // Smooth 3D Depth-Morph walk between nodes!
-      return await this.walkToNode(node.id, { targetYaw: yawDeg !== null ? initYaw : null });
-    }
-
-    if (!this.isNodeRendered(node.id)) {
-      this.onStatus(`Panorama 6K "${node.label}" in attesa del render Colab L4`);
-      return false;
-    }
-
-    let entry;
+  // A floor step preserves the visitor's heading. Selecting a room or a map
+  // point opens its composed view. Explicit cinema angles always take precedence.
+  async enter(nodeId, { preserveOrientation = false, yawDeg, pitchDeg, instant = false } = {}) {
+    const node = this.nodesById.get(nodeId);
+    if (!node || !this.isNodeRendered(node.id)) return false;
+    const request = ++this.requestId;
+    this.pendingId = node.id;
+    clearTimeout(this.prefetchTimer);
+    this.onLoading?.(node);
+    let next;
     try {
-      entry = await this._loadNodeAsset(node, { priority: "high" });
-    } catch (err) {
-      this.onStatus(`Panorama 360° "${node.label}" non ancora disponibile`);
+      next = await this._loadNodeAsset(node);
+    } catch {
+      if (request === this.requestId) {
+        this.pendingId = null;
+        this.onLoading?.(null, node);
+      }
       return false;
     }
-    if (!entry) return false;
-
-    // Hide all other meshes and activate this depth-displaced sphere
-    this._hideAllSpheres();
-    entry.material.opacity = 1.0;
-    entry.mesh.visible = true;
-    entry.mesh.renderOrder = 1;
-    this._activeMesh = entry.mesh;
-
-    this.active = true;
-    this.rootGroup.visible = true;
-    this.currentNode = node;
-    this._morph = null;
-
-    this.yaw = this.targetYaw = initYaw;
-    this.pitch = this.targetPitch = initPitch;
-    this.fov = this.targetFov = getDefaultFovForViewport(this.dom);
-    this.camera.fov = this.fov;
+    if (!next || request !== this.requestId) return false;
+    this.pendingId = null;
+    this.onLoading?.(null);
+    const previous = this.active && this.nodeCache.get(this.currentNode?.id);
+    const from = this.camera.position.clone();
+    const to = new THREE.Vector3(...node.posThree);
+    const oldRotation = this.camera.quaternion.clone();
+    const shot = framing(this.dom, node);
+    if (preserveOrientation && previous) {
+      this.targetYaw = this.yaw;
+      this.targetPitch = this.pitch;
+    } else if (preserveOrientation) {
+      const dir = this.camera.getWorldDirection(new THREE.Vector3());
+      this.yaw = this.targetYaw = Math.atan2(dir.x, -dir.z);
+      this.pitch = this.targetPitch = Math.asin(clamp(dir.y, -0.95, 0.95));
+    } else {
+      this.yaw = this.targetYaw = rad(yawDeg ?? shot.yaw);
+      this.pitch = this.targetPitch = rad(pitchDeg ?? shot.pitch);
+    }
+    this.defaultFov = shot.fov;
+    const endFov = preserveOrientation && previous ? this.fov : shot.fov;
+    this.fov = this.targetFov = this.camera.fov = endFov;
     this.camera.updateProjectionMatrix();
-    this.camera.position.set(node.posThree[0], node.posThree[1], node.posThree[2]);
     this._applyCameraLook();
 
+    this._hideAllSpheres();
+    this._morph = null;
+    this.active = this.rootGroup.visible = true;
+    next.mesh.quaternion.identity();
+    next.mesh.visible = true;
+    next.material.opacity = 1;
+    next.mesh.renderOrder = 1;
+    if (previous && previous !== next && !instant && !this.reducedMotion.matches) {
+      // Retain the exact framing of the old room during the dissolve. Rotating
+      // the camera through 180° here would cause an unwanted spinning effect.
+      previous.mesh.quaternion.copy(this.camera.quaternion).multiply(oldRotation.invert());
+      previous.mesh.visible = true;
+      previous.mesh.renderOrder = 1;
+      previous.material.opacity = 1;
+      next.mesh.renderOrder = 2;
+      next.material.opacity = 0;
+      this._morph = {
+        fromEntry: previous, toEntry: next, fromPos: from, toPos: to,
+        durationMs: preserveOrientation ? 480 : 350, startMs: performance.now(),
+      };
+    } else {
+      this.camera.position.copy(to);
+    }
+    next.mesh.position.copy(this.camera.position);
+    this.currentNode = node;
+    this._applyCameraLook();
     this._rebuildHotspots();
     this.hoveredTarget = null;
-    this.cursorRing.visible = false;
     this.onHover(null);
+    this.dom.style.cursor = "grab";
+    this._evictLruCache();
     this._prefetchNeighbors(node);
-    this.onNodeChange(node, { mode: "enter" });
-    this.onStatus(`Interni 360° · ${node.label}`);
+    this.onNodeChange(node);
     this.onDirty();
     return true;
   }
 
-  /** Leave 360° mode and return seamlessly to Exterior 3DGS at the exact current orientation. */
-  exit() {
+  resize() {
     if (!this.active) return;
-    this.active = false;
+    const next = framing(this.dom, this.currentNode).fov;
+    this.targetFov = clamp(this.targetFov * next / this.defaultFov, MIN_FOV, MAX_FOV);
+    this.defaultFov = next;
+    this.onDirty();
+  }
+
+  cancelPending() {
+    ++this.requestId;
+    clearTimeout(this.prefetchTimer);
+    this.pendingId = null;
+    this.onLoading?.(null);
+  }
+
+  exit() {
+    this.cancelPending();
+    if (!this.active) return;
+    this._pointers.clear();
+    this._pointerId = null;
+    this._pointerDown = false;
+    this.dom.style.cursor = "";
+    this.active = this.rootGroup.visible = false;
     this._morph = null;
-    this.rootGroup.visible = false;
     this._hideAllSpheres();
     this.hoveredTarget = null;
     this.onHover(null);
+    this.camera.clearViewOffset();
     this.camera.fov = 50;
     this.camera.updateProjectionMatrix();
     this.onDirty();
   }
 
-  /**
-   * Perform a silky Matterport 3D Depth-Morph transition from currentNode -> targetNode!
-   * Both depth-displaced spheres render at their real 3D metric coordinates while the camera
-   * glides from posA -> posB and cross-fades opacity A(1->0) / B(0->1).
-   */
-  async walkToNode(targetId, { targetYaw = null } = {}) {
-    const targetNode = this.nodesById.get(targetId);
-    if (!targetNode) return false;
-    if (this.currentNode && this.currentNode.id === targetNode.id && !this._morph) return true;
-
-    const fromNode = this.currentNode;
-    const fromEntry = fromNode ? this.nodeCache.get(fromNode.id) : null;
-
-    if (!this.isNodeRendered(targetNode.id)) {
-      this.onStatus(`Panorama 6K "${targetNode.label}" in attesa del render Colab L4`);
-      return false;
-    }
-
-    let toEntry;
-    try {
-      toEntry = await this._loadNodeAsset(targetNode, { priority: "high" });
-    } catch (err) {
-      this.onStatus(`Panorama "${targetNode.label}" non ancora renderizzato`);
-      return false;
-    }
-    if (!toEntry) return false;
-
-    // If no previous active node or >14m jump (e.g. clicking far room on minimap), do a fast clean crossfade
-    const fromPos = fromNode
-      ? new THREE.Vector3(fromNode.posThree[0], fromNode.posThree[1], fromNode.posThree[2])
-      : new THREE.Vector3(targetNode.posThree[0], targetNode.posThree[1], targetNode.posThree[2]);
-    const toPos = new THREE.Vector3(targetNode.posThree[0], targetNode.posThree[1], targetNode.posThree[2]);
-    const walkDist = fromPos.distanceTo(toPos);
-
-    this._hideAllSpheres();
-    if (fromEntry && walkDist > 0.05 && walkDist < 9.0) {
-      // True Matterport 3D Depth-Morph parallax glide!
-      fromEntry.mesh.visible = true;
-      fromEntry.mesh.renderOrder = 1;
-      fromEntry.material.opacity = 1.0;
-
-      toEntry.mesh.visible = true;
-      toEntry.mesh.renderOrder = 2;
-      toEntry.material.opacity = 0.0;
-
-      const dur = clamp(480 + walkDist * 110, 540, 920);
-      this._morph = {
-        fromEntry,
-        toEntry,
-        fromPos,
-        toPos,
-        targetNode,
-        startMs: performance.now(),
-        durationMs: dur,
-      };
-    } else if (fromEntry) {
-      // Long-distance teleport via minimap/preset: clean 360ms crossfade directly at destination
-      fromEntry.mesh.visible = true;
-      fromEntry.mesh.renderOrder = 1;
-      fromEntry.material.opacity = 1.0;
-
-      toEntry.mesh.visible = true;
-      toEntry.mesh.renderOrder = 2;
-      toEntry.material.opacity = 0.0;
-      this.camera.position.copy(toPos);
-
-      this._morph = {
-        fromEntry,
-        toEntry,
-        fromPos: toPos.clone(),
-        toPos,
-        targetNode,
-        startMs: performance.now(),
-        durationMs: 380,
-      };
-    } else {
-      toEntry.mesh.visible = true;
-      toEntry.mesh.renderOrder = 1;
-      toEntry.material.opacity = 1.0;
-      this.camera.position.copy(toPos);
-      this._morph = null;
-    }
-
-    if (targetYaw !== null && Number.isFinite(targetYaw)) {
-      // Shortest angular path
-      let diff = ((targetYaw - this.targetYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-      this.targetYaw = this.targetYaw + diff;
-      this.targetPitch = 0;
-    }
-
-    this.currentNode = targetNode;
-    this._activeMesh = toEntry.mesh;
-    this._rebuildHotspots();
-    this.hoveredTarget = null;
-    this.cursorRing.visible = false;
-    this.onHover(null);
-    this._prefetchNeighbors(targetNode);
-    this.onNodeChange(targetNode, { mode: "walk" });
-    this.onDirty();
-    return true;
+  walkToNode(id) {
+    return this.enter(id, { preserveOrientation: true });
   }
 
   /** Walk toward the neighbor best aligned with the current camera heading (+1 forward, -1 backward). */
@@ -567,7 +422,7 @@ export class VillaTour360Engine {
     let bestScore = 0.35; // require within ~70 deg cone
     for (const nbId of this.currentNode.neighbors || []) {
       const nb = this.nodesById.get(nbId);
-      if (!nb) continue;
+      if (!nb || !this.isNodeRendered(nb.id)) continue;
       const dx = nb.posThree[0] - cur[0];
       const dz = nb.posThree[2] - cur[2];
       const len = Math.hypot(dx, dz);
@@ -583,6 +438,22 @@ export class VillaTour360Engine {
       return true;
     }
     return false;
+  }
+
+  async projectionAsset(node) {
+    // GPU samples interpolate both packed bytes linearly in the shader.
+    const entry = await this._loadNodeAsset(node).catch(() => null);
+    if (entry && !entry.depthTexture) {
+      const precise = await loadImage("./models/walk_depth/" + node.id + ".png").catch(() => entry.depthImage);
+      if (!precise || this.nodeCache.get(node.id) !== entry) return null;
+      const t = new THREE.Texture(precise);
+      t.wrapS = THREE.RepeatWrapping;
+      t.generateMipmaps = false;
+      t.minFilter = t.magFilter = THREE.LinearFilter;
+      t.needsUpdate = true;
+      entry.depthTexture = t;
+    }
+    return entry;
   }
 
   async _loadNodeAsset(node, { priority = "high" } = {}) {
@@ -624,7 +495,8 @@ export class VillaTour360Engine {
       texture.generateMipmaps = false;
       texture.needsUpdate = true;
 
-      const geometry = buildDepthDisplacedSphere(depthBuf);
+      if (this.disposed) return null;
+      const geometry = this.geometry;
       const tint = new THREE.Color().setRGB(
         this.brightness * this.moodTint[0],
         this.brightness * this.moodTint[1],
@@ -649,9 +521,8 @@ export class VillaTour360Engine {
       mesh.frustumCulled = false;
       this.spheresGroup.add(mesh);
 
-      const entry = { id: node.id, mesh, material, texture, geometry, depthBuf, lastUsed: performance.now() };
+      const entry = { id: node.id, mesh, material, texture, geometry, depthBuf, depthImage: depthImg, lastUsed: performance.now() };
       this.nodeCache.set(node.id, entry);
-      this.availablePanos.add(node.id);
       this._evictLruCache();
       return entry;
     })();
@@ -665,30 +536,34 @@ export class VillaTour360Engine {
   }
 
   _evictLruCache() {
-    if (this.nodeCache.size <= MAX_CACHE_NODES) return;
-    const pinned = new Set([this.currentNode?.id, this._morph?.fromEntry?.id, this._morph?.toEntry?.id]);
+    if (this.nodeCache.size <= this.cacheLimit) return;
+    const pinned = new Set([...this.projectionIds, this.pendingId, this.active && this.currentNode?.id, this._morph?.fromEntry?.id, this._morph?.toEntry?.id]);
     const candidates = [...this.nodeCache.values()]
       .filter((e) => !pinned.has(e.id))
       .sort((a, b) => a.lastUsed - b.lastUsed);
-    while (this.nodeCache.size > MAX_CACHE_NODES && candidates.length > 0) {
+    while (this.nodeCache.size > this.cacheLimit && candidates.length > 0) {
       const victim = candidates.shift();
       this.spheresGroup.remove(victim.mesh);
-      victim.geometry.dispose();
       victim.material.dispose();
       victim.texture.dispose();
+      victim.depthTexture?.dispose();
       this.nodeCache.delete(victim.id);
     }
   }
 
   _prefetchNeighbors(node) {
-    if (!node?.neighbors) return;
-    // Deprioritized background prefetching so active interaction stays instantaneous!
-    for (const nbId of node.neighbors.slice(0, 4)) {
-      const nb = this.nodesById.get(nbId);
-      if (nb && this.isNodeRendered(nb.id) && !this.nodeCache.has(nb.id) && !this.loadingPromises.has(nb.id)) {
-        this._loadNodeAsset(nb, { priority: "low" }).catch(() => {});
+    if (!node?.neighbors || navigator.connection?.saveData) return;
+    this.prefetchTimer = setTimeout(async () => {
+      const limit = this.cacheLimit === 3 ? 1 : 2;
+      const targets = this._hotspotMeshes.map(m => m.userData.targetNode?.id).filter(Boolean);
+      for (const id of [...new Set([...targets, ...node.neighbors])].slice(0, limit)) {
+        if (!this.active || node !== this.currentNode || this.pendingId) return;
+        const nb = this.nodesById.get(id);
+        if (nb && this.isNodeRendered(id) && !this.nodeCache.has(id)) {
+          await this._loadNodeAsset(nb, { priority: "low" }).catch(() => {});
+        }
       }
-    }
+    }, 850);
   }
 
   _hideAllSpheres() {
@@ -697,59 +572,97 @@ export class VillaTour360Engine {
     }
   }
 
-  _rebuildHotspots() {
-    // Dispose old neighbor floor rings (keep cursorRing!)
-    for (const m of this._hotspotMeshes) {
-      this.hotspotsGroup.remove(m);
+  _clearHotspots() {
+    for (const ring of this._hotspotMeshes) {
+      this.hotspotsGroup.remove(ring);
+      for (const part of ring.children) {
+        part.geometry.dispose();
+        part.material.dispose();
+      }
     }
-    this._hotspotMeshes = [];
-    if (!this.currentNode) return;
+    this._hotspotMeshes.length = 0;
+  }
 
+  _rebuildHotspots() {
+    this._clearHotspots();
     const cur = this.currentNode;
-    this._floorPlane.set(new THREE.Vector3(0, 1, 0), -cur.floorYThree);
-
+    const depth = this.nodeCache.get(cur.id)?.depthBuf;
+    if (!depth) return; // A missing depth map should never create see-through links.
+    const eye = new THREE.Vector3(...cur.posThree);
+    const clear = point => {
+      const delta = point.clone().sub(eye);
+      const distance = delta.length();
+      const u = 0.5 + Math.atan2(delta.x, -delta.z) / (Math.PI * 2);
+      const v = 0.5 - Math.asin(delta.y / distance) / Math.PI;
+      const col = Math.floor(depth.width * u) % depth.width;
+      const row = clamp(Math.floor(depth.height * v), 0, depth.height - 1);
+      const surface = depth.data[row * depth.width + col];
+      return distance <= surface + 0.1 + 0.013 * distance;
+    };
+    const place = (pos, data) => {
+      // Check the whole footprint: even the edge should not spill onto a bed
+      // or through a doorway. The room navigator remains usable from any angle.
+      const radius = clamp(pos.distanceTo(eye) * 0.047, 0.10, 0.19);
+      if (!clear(pos)) return;
+      for (const [x, z] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        if (!clear(pos.clone().add(new THREE.Vector3(x * radius, 0, z * radius)))) return;
+      }
+      const ring = createFloorRingMesh({ isExit: data.kind === "exit" });
+      ring.position.copy(pos);
+      ring.scale.setScalar(radius / 0.22);
+      Object.assign(ring.userData, data, { scale: ring.scale.x });
+      this.hotspotsGroup.add(ring);
+      this._hotspotMeshes.push(ring);
+    };
     for (const nbId of cur.neighbors || []) {
       const nb = this.nodesById.get(nbId);
       if (!nb) continue;
       const ready = this.isNodeRendered(nb.id);
       if (!ready && this.renderedFilter) continue; // Only place clickable floor rings for rendered panoramas
-      const ring = createFloorRingMesh({ isExit: false });
-      ring.position.set(nb.posThree[0], nb.floorYThree + 0.04, nb.posThree[2]);
-      ring.userData.targetNode = nb;
-      ring.userData.kind = "node";
-      this.hotspotsGroup.add(ring);
-      this._hotspotMeshes.push(ring);
+      place(new THREE.Vector3(nb.posThree[0], nb.floorYThree + 0.025, nb.posThree[2]),
+        { kind: "node", targetNode: nb });
     }
+    if (cur.isPortal && !this._hotspotMeshes.some(m => m.userData.targetNode?.isPortal)) {
+      const veranda = cur.id === "P01_Veranda_Est" || cur.id === "S01_Soglia_Veranda";
+      const pos = new THREE.Vector3(...cur.posThree);
+      pos.y = cur.floorYThree + 0.03;
+      pos[veranda ? "z" : "x"] += 1.85;
+      place(pos, {
+        kind: "exit",
+        exitPreset: veranda ? "Hero_02_Pool_Veranda" : "Hero_05_Trulli_Arch",
+        exitLabel: veranda ? "Esci verso la piscina" : "Esci nella corte est",
+      });
+    }
+    this.hotspotsGroup.visible = !this._morph && !this.clean;
+  }
 
-    // Add a warm-amber "Esci all'Esterno 3D" floor ring on portal nodes & doorway thresholds!
-    if (cur.isPortal || cur.id === "S01_Soglia_Veranda" || cur.id === "C4_03_Portale_Est") {
-      const exitRing = createFloorRingMesh({ isExit: true });
-      if (cur.id === "P01_Veranda_Est" || cur.id === "S01_Soglia_Veranda") {
-        // Out toward Veranda & Pool (South = Three.js +Z)
-        exitRing.position.set(cur.posThree[0], cur.floorYThree + 0.03, cur.posThree[2] + 1.85);
-        exitRing.userData.exitPreset = "Hero_02_Pool_Veranda";
-        exitRing.userData.exitLabel = "Esci sulla Veranda & Piscina (3D)";
-      } else {
-        // Out toward Corte Est & Trulli (East = Three.js +X)
-        exitRing.position.set(cur.posThree[0] + 1.85, cur.floorYThree + 0.03, cur.posThree[2]);
-        exitRing.userData.exitPreset = "Hero_05_Trulli_Arch";
-        exitRing.userData.exitLabel = "Esci in Corte Est & Trulli (3D)";
-      }
-      exitRing.userData.kind = "exit";
-      this.hotspotsGroup.add(exitRing);
-      this._hotspotMeshes.push(exitRing);
-    }
+  setClean(clean) {
+    this.clean = Boolean(clean);
+    this.hotspotsGroup.visible = !this._morph && !this.clean;
+    this.hoveredTarget = null;
+    this.onHover(null);
+    this.onDirty();
+  }
+
+  getLookDirection() {
+    return new THREE.Vector3(
+      Math.cos(this.pitch) * Math.sin(this.yaw), Math.sin(this.pitch),
+      -Math.cos(this.pitch) * Math.cos(this.yaw),
+    );
   }
 
   _applyCameraLook() {
-    const dir = new THREE.Vector3(
-      Math.cos(this.pitch) * Math.sin(this.yaw),
-      Math.sin(this.pitch),
-      -Math.cos(this.pitch) * Math.cos(this.yaw),
-    );
-    const target = this.camera.position.clone().add(dir);
-    this.camera.up.set(0, 1, 0);
-    this.camera.lookAt(target);
+    // Shift the lens for the first few degrees of looking down. This keeps
+    // door jambs and verticals upright in composed views. At steep angles
+    // progressively hand control back to normal pitch rotation.
+    const shift = clamp(this.pitch, -.19, .19) *
+      (1 - THREE.MathUtils.smoothstep(Math.abs(this.pitch), .22, .78));
+    const offset = -Math.tan(shift) / (2 * Math.tan(rad(this.fov * .5)));
+    const aspect = this.camera.aspect;
+    if (!this.camera.view?.enabled || this.camera.view.offsetY !== offset || this.camera.view.fullWidth !== aspect) {
+      this.camera.setViewOffset(aspect, 1, 0, offset, aspect, 1);
+    }
+    this.camera.rotation.set(this.pitch - shift, -this.yaw, 0, "YXZ");
     this.camera.updateMatrixWorld(true);
   }
 
@@ -771,17 +684,16 @@ export class VillaTour360Engine {
       moved = true;
     }
 
-    // Active 3D Depth-Morph glide
+    // Dissolve with an opaque backdrop. No exterior or black frame at midpoint.
     if (this._morph) {
       const m = this._morph;
       const rawT = clamp((nowMs - m.startMs) / m.durationMs, 0, 1);
       const t = easeInOutCubic(rawT);
 
       this.camera.position.lerpVectors(m.fromPos, m.toPos, t);
-      // Smooth S-curve crossfade centered right at midpoint of glide
-      const fadeIn = easeInOutCubic(clamp((rawT - 0.12) / 0.76, 0, 1));
-      m.fromEntry.material.opacity = 1.0 - fadeIn;
-      m.toEntry.material.opacity = fadeIn;
+      m.fromEntry.mesh.position.copy(this.camera.position);
+      m.toEntry.mesh.position.copy(this.camera.position);
+      m.toEntry.material.opacity = t;
       moved = true;
 
       if (rawT >= 1.0) {
@@ -791,13 +703,14 @@ export class VillaTour360Engine {
         m.toEntry.mesh.renderOrder = 1;
         this.camera.position.copy(m.toPos);
         this._morph = null;
+        this.hotspotsGroup.visible = !this.clean;
       }
     }
 
     // Subtle hover animation on floor rings
     for (const ring of this._hotspotMeshes) {
       const isHov = this.hoveredTarget === ring;
-      const targetScale = isHov ? 1.22 : 1.0;
+      const targetScale = ring.userData.scale * (isHov ? 1.14 : 1);
       const s = ring.scale.x + (targetScale - ring.scale.x) * damp;
       if (Math.abs(s - ring.scale.x) > 1e-3) {
         ring.scale.setScalar(s);
@@ -815,7 +728,7 @@ export class VillaTour360Engine {
   }
 
   _updateRaycast(clientX, clientY) {
-    if (!this.active || !this.currentNode) return null;
+    if (!this.active || !this.hotspotsGroup.visible || !this.currentNode) return null;
     const rect = this.dom.getBoundingClientRect();
     this._ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
     this._ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -830,33 +743,18 @@ export class VillaTour360Engine {
       if (obj) found = obj;
     }
 
-    // 2. If not hovering a ring directly, project onto the real room floor plane for Matterport floor cursor!
-    if (!found && this._raycaster.ray.intersectPlane(this._floorPlane, this._hitPt)) {
-      const curPos = this.camera.position;
-      const distFloor = this._hitPt.distanceTo(curPos);
-      if (distFloor > 0.65 && distFloor < 8.5) {
-        // Snap cursor smoothly onto nearest reachable floor ring within 1.15m
-        let bestRing = null;
-        let bestD = 1.15;
-        for (const ring of this._hotspotMeshes) {
-          const d = Math.hypot(ring.position.x - this._hitPt.x, ring.position.z - this._hitPt.z);
-          if (d < bestD) {
-            bestD = d;
-            bestRing = ring;
-          }
+    // A small screen-space hit area also works for distant, foreshortened rings on touch.
+    if (!found) {
+      let nearest = this.cacheLimit === 3 ? 23 : 12;
+      for (const ring of this._hotspotMeshes) {
+        const p = ring.position.clone().project(this.camera);
+        if (p.z > 1 || p.z < 0) continue;
+        const d = Math.hypot((p.x - this._ndc.x) * rect.width, (p.y - this._ndc.y) * rect.height) / 2;
+        if (d < nearest) {
+          found = ring;
+          nearest = d;
         }
-        if (bestRing) {
-          found = bestRing;
-          this.cursorRing.visible = false;
-        } else {
-          this.cursorRing.position.set(this._hitPt.x, this.currentNode.floorYThree + 0.02, this._hitPt.z);
-          this.cursorRing.visible = true;
-        }
-      } else {
-        this.cursorRing.visible = false;
       }
-    } else {
-      this.cursorRing.visible = false;
     }
 
     if (found !== this.hoveredTarget) {
@@ -890,22 +788,6 @@ export class VillaTour360Engine {
       }
       return;
     }
-    // Matterport-style click anywhere on floor -> walk to closest neighbor in clicked direction!
-    if (this._raycaster.ray.intersectPlane(this._floorPlane, this._hitPt)) {
-      let bestRing = null;
-      let bestD = 3.2;
-      for (const ring of this._hotspotMeshes) {
-        if (ring.userData.kind !== "node") continue;
-        const d = Math.hypot(ring.position.x - this._hitPt.x, ring.position.z - this._hitPt.z);
-        if (d < bestD) {
-          bestD = d;
-          bestRing = ring;
-        }
-      }
-      if (bestRing?.userData.targetNode) {
-        this.walkToNode(bestRing.userData.targetNode.id);
-      }
-    }
   }
 
   _bindEvents() {
@@ -913,10 +795,12 @@ export class VillaTour360Engine {
       if (!this.active || e.button === 2) return;
       this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (this._pointers.size === 2) {
+        this._dragMoved = Infinity;
         const pts = [...this._pointers.values()];
         this._pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         return;
       }
+      if (this._pointers.size > 2) return;
       this._pointerDown = true;
       this._pointerId = e.pointerId;
       this._downX = this._lastX = e.clientX;
@@ -932,6 +816,7 @@ export class VillaTour360Engine {
         this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       }
       if (this._pointers.size === 2) {
+        this._dragMoved = Infinity;
         const pts = [...this._pointers.values()];
         const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (this._pinchDist > 0) {
@@ -948,16 +833,15 @@ export class VillaTour360Engine {
         this._lastY = e.clientY;
         this._dragMoved += Math.hypot(dx, dy);
         // Natural drag-the-scene-to-look sensitivity scaled by FOV
-        const sens = (this.fov / DEFAULT_FOV_DESKTOP) * 0.0028;
+        const sens = (this.fov / 60) * (e.pointerType === "touch" ? 0.003 : 0.0019);
         this.targetYaw -= dx * sens;
         this.targetPitch = clamp(this.targetPitch + dy * sens, -1.28, 1.28);
         this.onHover(null);
         this.onDirty();
       } else {
         if (e.target !== this.dom) {
-          if (this.hoveredTarget || this.cursorRing.visible) {
+          if (this.hoveredTarget) {
             this.hoveredTarget = null;
-            this.cursorRing.visible = false;
             this.dom.style.cursor = "grab";
             this.onHover(null);
             this.onDirty();
@@ -973,7 +857,7 @@ export class VillaTour360Engine {
       this._pointers.delete(e.pointerId);
       if (this._pointers.size < 2) this._pinchDist = 0;
       if (e.pointerId === this._pointerId) {
-        const wasClick = this._dragMoved < 7;
+        const wasClick = e.type === "pointerup" && this._dragMoved < 7;
         this._pointerDown = false;
         this._pointerId = null;
         this.dom.style.cursor = "grab";
@@ -1039,15 +923,19 @@ export class VillaTour360Engine {
   }
 
   dispose() {
+    this.disposed = true;
+    this.exit();
+    this.geometry.dispose();
+    this._clearHotspots();
     this.dom.removeEventListener("pointerdown", this._onPointerDown);
     window.removeEventListener("pointermove", this._onPointerMove);
     window.removeEventListener("pointerup", this._onPointerUp);
     window.removeEventListener("pointercancel", this._onPointerUp);
     this.dom.removeEventListener("wheel", this._onWheel);
     for (const entry of this.nodeCache.values()) {
-      entry.geometry.dispose();
       entry.material.dispose();
       entry.texture.dispose();
+      entry.depthTexture?.dispose();
     }
     this.nodeCache.clear();
     this.scene.remove(this.rootGroup);

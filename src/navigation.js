@@ -61,6 +61,7 @@ export class VillaNavigation {
     this.flight = null;
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    this.walkSurface = null;
     this._bindEvents();
   }
 
@@ -95,6 +96,11 @@ export class VillaNavigation {
       }
     };
 
+    this._onBlur = () => {
+      this.keys.clear();
+      this.flyVel.set(0, 0, 0);
+      this.lookPointerId = null;
+    };
     this._onKeyUp = (e) => {
       this.keys.delete(e.code);
     };
@@ -135,9 +141,14 @@ export class VillaNavigation {
       e.preventDefault();
       this.cancelFlight();
       this.camera.getWorldDirection(_forward);
-      const indoorScale = this.isInsideVilla() ? 0.35 : 1.0;
+      const indoorScale = this.walkSurface || this.isInsideVilla() ? 0.35 : 1.0;
       const step = -Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY) * 0.012, 2.5) * indoorScale;
-      this.camera.position.addScaledVector(_forward, step);
+      if (this.walkSurface) {
+        _forward.setY(0).normalize();
+        this.walkSurface.move(this.camera.position, _forward, step, .1);
+      } else {
+        this.camera.position.addScaledVector(_forward, step);
+      }
       this.camera.position.y = Math.max(this.minGroundY, this.camera.position.y);
       this.onChange();
     };
@@ -163,6 +174,7 @@ export class VillaNavigation {
       }
     };
 
+    window.addEventListener("blur", this._onBlur);
     window.addEventListener("keydown", this._onKeyDown);
     window.addEventListener("keyup", this._onKeyUp);
     this.domElement.addEventListener("pointerdown", this._onPointerDown);
@@ -310,6 +322,7 @@ export class VillaNavigation {
     } else if (this.mode === "fly") {
       // 2. Smooth velocity-damped Free-Fly
       this.camera.getWorldDirection(_forward);
+      if (this.walkSurface) _forward.setY(0).normalize();
       _right.crossVectors(_forward, _up).normalize();
       _move.set(0, 0, 0);
 
@@ -329,7 +342,9 @@ export class VillaNavigation {
         _move.y += this.altInput;
       }
 
-      const indoorFactor = this.isInsideVilla() ? 0.45 : 1.0;
+      // The garage lies beyond the old exterior bounding box. Keep one
+      // walking pace across the threshold (1.44 m/s at the default speed).
+      const indoorFactor = this.walkSurface ? .32 : this.isInsideVilla() ? .45 : 1.0;
       const boost = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") ? 2.4 : 1.0;
       if (_move.lengthSq() > 1e-4) {
         _move.normalize().multiplyScalar(this.flySpeed * indoorFactor * boost);
@@ -339,7 +354,8 @@ export class VillaNavigation {
       this.flyVel.lerp(_move, damp);
 
       if (this.flyVel.lengthSq() > 1e-5) {
-        this.camera.position.addScaledVector(this.flyVel, dtSec);
+        if (this.walkSurface) this.walkSurface.move(this.camera.position, this.flyVel, dtSec, dtSec);
+        else this.camera.position.addScaledVector(this.flyVel, dtSec);
         this.camera.position.y = Math.max(this.minGroundY, this.camera.position.y);
         moved = true;
       }
@@ -350,6 +366,7 @@ export class VillaNavigation {
   }
 
   dispose() {
+    window.removeEventListener("blur", this._onBlur);
     window.removeEventListener("keydown", this._onKeyDown);
     window.removeEventListener("keyup", this._onKeyUp);
     this.domElement.removeEventListener("pointerdown", this._onPointerDown);

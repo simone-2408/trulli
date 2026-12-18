@@ -260,9 +260,6 @@ export class VillaSplatEngine {
   setQuality(key) {
     const profile = QUALITY_PROFILES[key] || QUALITY_PROFILES.balanced;
     this.qualityKey = key;
-    if (this.renderer) {
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.maxDpr));
-    }
     if (this.splatRenderer) {
       this.splatRenderer.maxStdDev = profile.maxStdDev;
       this.splatRenderer.minPixelRadius = profile.minPixelRadius;
@@ -291,7 +288,9 @@ export class VillaSplatEngine {
     const nextMode = mode || (next ? "3dgs" : "360");
     const nextHorizon = showHorizon !== null ? Boolean(showHorizon) : next;
     this.splatVisible = next;
+    const modeChanged = this.viewMode !== nextMode;
     this.viewMode = nextMode;
+    if (modeChanged) this.resize();
     if (this.horizonDome) this.horizonDome.visible = nextHorizon;
     if (this.splatRenderer) this.splatRenderer.visible = next;
     if (this.exteriorStream) this.exteriorStream.group.visible = next;
@@ -304,7 +303,7 @@ export class VillaSplatEngine {
     } else {
       this.onStats({
         backend: this.backendName,
-        fps: Math.max(this._fps || 60, 60),
+        fps: this._fps,
         splats: 0,
         mode: nextMode,
       });
@@ -359,6 +358,12 @@ export class VillaSplatEngine {
     if (!this.renderer) return;
     const width = Math.max(this.container.clientWidth, 1);
     const height = Math.max(this.container.clientHeight, 1);
+    // The full-resolution panorama can use the phone's dense display even
+    // when the heavier Gaussian exterior is running on its mobile profile.
+    const profile = QUALITY_PROFILES[this.qualityKey] || QUALITY_PROFILES.balanced;
+    const maxDpr = this.viewMode === "360" ? Math.min(2, Math.max(1, 2000 / width)) : profile.maxDpr;
+    const ratio = Math.min(window.devicePixelRatio || 1, maxDpr);
+    if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
@@ -732,8 +737,6 @@ export class VillaSplatEngine {
     if (elapsed >= 500) {
       if (this._frames >= 4) {
         this._fps = Math.round((this._frames * 1000) / elapsed);
-      } else if (!this.splatVisible && this._fps < 30) {
-        this._fps = 60;
       }
       this._frames = 0;
       this._lastFpsMark = nowMs;

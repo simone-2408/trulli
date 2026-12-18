@@ -1897,7 +1897,7 @@ dialog.photo-dialog[open]:where(:not([data-closing]))::backdrop {
   position: relative;
   height: 100%;
   max-height: calc(100dvh - 292px);
-  aspect-ratio: 420 / 1110;
+  aspect-ratio: 600 / 1230;
   max-width: 100%;
   border-radius: 10px;
   overflow: hidden;

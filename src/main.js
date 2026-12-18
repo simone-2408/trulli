@@ -3,6 +3,8 @@ import { VillaAtmosphereEngine } from "./atmosphere.js";
 import { VillaCinemaEngine } from "./cinema.js";
 import { DOLLHOUSE_HERO_POSE, VillaDollhouseEngine } from "./dollhouse.js";
 import { VillaNavigation } from "./navigation.js";
+import { createWalkProjection } from "./walkProjection.js";
+import { setupRoomNav } from "./roomNav.js";
 import { VillaTour360Engine } from "./tour360.js";
 import { VillaSplatEngine } from "./viewer.js";
 
@@ -505,7 +507,8 @@ async function boot() {
   let activeCategory = "tutti";
   let activePresetId = activePresets[0]?.id || null;
   let exteriorSubtitle = "Esterni 3DGS v10.5 · 25.93 MB";
-  let userClosedFloorplan = false;
+  let viewRequest = 0;
+  let roomFlight;
   let nearestPortalTarget = null;
   let lastWalkKeyMs = 0;
   let activeViewMode = "exterior"; // "exterior" | "dollhouse" | "360"
@@ -538,7 +541,7 @@ async function boot() {
         els.btnDhCutaway?.setAttribute("aria-pressed", String(mode !== "fly"));
         els.btnDhWalk?.setAttribute("aria-pressed", String(mode === "fly"));
       }
-      if (!cinema.active) {
+      if (!cinema.active && !dollhouse.active) {
         showToast(mode === "fly" ? "Modalità Volo Libero (WASD + Q/E + mouse)" : "Modalità Orbita");
       }
     },
@@ -556,15 +559,11 @@ async function boot() {
         if (room.presetId) selectPresetById(room.presetId, { fly: true, durationMs: 900 });
         return;
       }
-      // Smooth Matterport-style zoom into the clicked cutaway room before diving into 6K 360°
+      clearTimeout(roomFlight);
       const [rx, ry, rz] = room.pos;
       nav.flyTo([rx + 4.5, ry + 4.2, rz + 4.5], [rx, ry - 0.8, rz], 360);
-      setTimeout(() => {
-        if (dollhouse.active && room.nodeId) {
-          const node = tour360.nodesById.get(room.nodeId);
-          enterInterior360(room.nodeId, { yawDeg: node?.defaultYawDeg });
-          showToast(`Interni 360°: ${room.label}`);
-        }
+      roomFlight = setTimeout(() => {
+        if (dollhouse.active && room.nodeId) enterInterior360(room.nodeId);
       }, 340);
     },
   });
@@ -693,7 +692,7 @@ async function boot() {
     showToast("Confronto Giorno / Notte attivo · trascina la tendina");
   }
 
-  // Matterport-grade 360° Cycles + Metric RG16 Depth-Morph Interior Engine
+  // Planimetria e panorami Cycles
   let fpFovConeEl = null;
   let fpNodeEls = new Map();
 
@@ -714,7 +713,7 @@ async function boot() {
       return;
     }
     const { x, y } = nodeToSvgCoords(tour360.currentNode);
-    const halfRad = THREE.MathUtils.degToRad((tour360.fov || 56) * 0.62);
+    const halfRad = Math.atan(Math.tan(THREE.MathUtils.degToRad(tour360.fov / 2)) * engine.camera.aspect);
     const yaw = tour360.yaw || 0;
     const r = 68;
     const x1 = x + Math.sin(yaw - halfRad) * r;
@@ -731,14 +730,13 @@ async function boot() {
     for (const [id, g] of fpNodeEls.entries()) {
       g.classList.toggle("is-active", Boolean(node && id === node.id));
     }
-    els.fpActiveRoom.textContent = node ? node.label : "Scegli una stanza";
+    els.fpActiveRoom.textContent = node?.title || node?.label || "Scegli una stanza";
     updateFloorplanLiveFov();
   }
 
-  function setFloorplanOpen(open, { byUser = false } = {}) {
+  function setFloorplanOpen(open) {
     const next = Boolean(open);
-    if (byUser && !next) userClosedFloorplan = true;
-    if (byUser && next) userClosedFloorplan = false;
+    if (next && tour360.active && tour360.clean) roomNav.setFocus(false);
     els.floorplanPanel.hidden = !next;
     els.btnFloorplan.setAttribute("aria-pressed", String(next));
     if (next) updateFloorplanLiveFov();
@@ -823,15 +821,20 @@ async function boot() {
       dot.setAttribute("r", isReady ? "8.5" : "6.5");
       g.appendChild(dot);
 
-      g.addEventListener("pointerenter", () => {
-        els.fpActiveRoom.textContent = isReady ? n.label : `${n.label} (6K Colab)`;
-      });
-      g.addEventListener("pointerleave", () => {
-        els.fpActiveRoom.textContent = tour360.currentNode?.label || "Villa Trulli · 38 nodi";
-      });
+      const showLabel = () => {
+        els.fpActiveRoom.textContent = n.title ? [n.title, n.detail].join(" · ") : n.label;
+      };
+      const restoreLabel = () => {
+        els.fpActiveRoom.textContent = tour360.active ? tour360.currentNode.title || tour360.currentNode.label : "Scegli una stanza";
+      };
+      g.addEventListener("pointerenter", showLabel);
+      g.addEventListener("focus", showLabel);
+      g.addEventListener("pointerleave", restoreLabel);
+      g.addEventListener("blur", restoreLabel);
       const activateNode = () => {
         if (isReady) {
-          enterInterior360(n.id, { yawDeg: n.defaultYawDeg });
+          enterInterior360(n.id);
+          if (innerWidth < 760) setFloorplanOpen(false);
         } else {
           showToast(`Panorama 6K "${n.label}" pronto dopo il render su Colab L4`);
           if (n.photoId && photosById.has(n.photoId)) {
@@ -856,11 +859,14 @@ async function boot() {
     els.fpStatusText.textContent =
       readyCount < tour360.nodes.length
         ? `${readyCount}/${tour360.nodes.length} anteprima`
-        : `${tour360.nodes.length} nodi 6K`;
+        : `${tour360.nodes.length} viste`;
   }
 
   function syncHybridChrome(mode) {
     activeViewMode = mode;
+    nav.walkSurface = dollhouse.walkMode ? dollhouse.surface : null;
+    if (!dollhouse.walkMode) projection.stop();
+    document.body.dataset.view = mode;
     const isExt = mode === "exterior";
     const isDh = mode === "dollhouse";
     const is360 = mode === "360";
@@ -868,20 +874,26 @@ async function boot() {
     els.btnViewExterior.setAttribute("aria-pressed", String(isExt));
     els.btnViewDollhouse?.setAttribute("aria-pressed", String(isDh));
     els.btnViewInterior360.setAttribute("aria-pressed", String(is360));
-    els.navModeGroup.hidden = is360;
-    els.sepNavMode.hidden = is360;
+    els.navModeGroup.hidden = !isExt;
+    els.sepNavMode.hidden = !isExt;
     els.btnFpExitExt.hidden = !is360;
+    if (!dollhouse.walkMode && !is360 && engine.camera.fov !== 50) {
+      engine.camera.fov = 50;
+      engine.camera.updateProjectionMatrix();
+    }
     if (els.dollhouseBar) els.dollhouseBar.hidden = !isDh || cinema.active || splitCompareActive;
-    if (els.presetsDock) els.presetsDock.hidden = isDh || cinema.active || splitCompareActive;
+    if (els.presetsDock) els.presetsDock.hidden = !isExt || cinema.active || splitCompareActive;
+    roomNav.show(is360 && !cinema.active && !splitCompareActive);
 
     if (is360) {
+      els.liveStatus.classList.remove("is-visible");
       els.touchJoysticks.hidden = true;
       els.portalEnterPill.hidden = true;
     } else if (isDh) {
       els.touchJoysticks.hidden = !(nav.mode === "fly" && isTouch);
       els.portalEnterPill.hidden = true;
       els.tour360Tooltip.hidden = true;
-      els.subtitle.textContent = "Dollhouse 3D · Spaccato Architettonico Interattivo";
+      els.subtitle.textContent = dollhouse.walkMode ? "Passeggiata 3D" : "Spaccato della villa";
       syncFloorplanActiveNode(null);
       els.roomPhotoCard.hidden = true;
       els.roomPhotoPill.hidden = true;
@@ -903,22 +915,20 @@ async function boot() {
       }
       els.tour360Tooltip.textContent = info.isExit ? info.label : `Vai a · ${info.label}`;
       els.tour360Tooltip.classList.toggle("is-exit", Boolean(info.isExit));
-      els.tour360Tooltip.style.left = `${Math.round(info.x)}px`;
-      els.tour360Tooltip.style.top = `${Math.round(info.y)}px`;
       els.tour360Tooltip.hidden = false;
+      const margin = els.tour360Tooltip.offsetWidth * .5 + 10;
+      els.tour360Tooltip.style.left = Math.round(THREE.MathUtils.clamp(info.x, margin, innerWidth - margin)) + "px";
+      els.tour360Tooltip.style.top = Math.round(Math.max(info.y, 100)) + "px";
     },
     onNodeChange: (node) => {
-      els.subtitle.textContent = `Interni 360° Cycles · ${node.label}`;
+      els.subtitle.textContent = "Interni · 360°";
       syncFloorplanActiveNode(node);
-      if (node.linkedPresetId) {
-        activePresetId = node.linkedPresetId;
-        els.presetsStrip.querySelectorAll(".preset-chip").forEach((c) => {
-          const isMatch = c.dataset.presetId === activePresetId;
-          c.setAttribute("aria-pressed", String(isMatch));
-          if (isMatch) c.scrollIntoView({ block: "nearest", inline: "nearest" });
-        });
-      }
-      updateActivePhotoCTA(node, { autoExpand: true });
+      const room = tour360.rooms.find(r => r.points.includes(node));
+      activePresetId = node.linkedPresetId || room?.points.find(p => p.linkedPresetId)?.linkedPresetId || null;
+      activeRoomPhotoId = roomPhoto(node)?.id || null;
+      roomPhotoExpanded = false;
+      els.roomPhotoCard.hidden = els.roomPhotoPill.hidden = true;
+      roomNav.update(node);
     },
     onExitToExterior: (exitPresetId) => {
       const targetPreset =
@@ -927,6 +937,20 @@ async function boot() {
       exitInterior360({ flyToPreset: targetPreset });
       showToast("Uscito all'Esterno 3D (3DGS v10.5)");
     },
+  });
+
+  function roomPhoto(node) {
+    // Archived stills predate the new joinery, bathroom and repaired arches.
+    if (/^(ST01|DN0|C[134578]_|GAR|B24|GR01|B13_01|IN0)/.test(node.id)) return null;
+    const photoId = node.id === "PR01_Pranzo_Est" ? "11_Interno_Soggiorno_Lino" : node.photoId;
+    return photosById.get(photoId);
+  }
+  const projection = createWalkProjection(tour360);
+  const roomNav = setupRoomNav(tour360, {
+    go: enterInterior360,
+    photoFor: roomPhoto,
+    openPhoto: photoId => openPhotoDialog({ photoId, mode: "single" }),
+    closeMap: () => setFloorplanOpen(false),
   });
 
   async function enterInterior360(nodeId, opts = {}) {
@@ -940,33 +964,28 @@ async function boot() {
       tour360.getFirstRenderedNode();
     if (!desired) return false;
 
+    const request = ++viewRequest;
+    clearTimeout(roomFlight);
+    // Keep the last complete scene visible until the next panorama can be drawn.
+    const { intTint } = atmosphere.getLightingState();
+    tour360.setMoodTint(...intTint);
+    const ok = await tour360.enter(desired.id, opts);
+    if (!ok || request !== viewRequest) return false;
     if (dollhouse.active) dollhouse.exit();
     engine.scene.background = null;
     atmosphere.setExteriorVisible(false);
-    const { intTint } = atmosphere.getLightingState();
-    tour360.setMoodTint(intTint[0], intTint[1], intTint[2]);
-
-    const ok = await tour360.enter(desired.id, opts);
-    if (!ok) {
-      atmosphere.setExteriorVisible(true);
-      return false;
-    }
-
     nav.setEnabled(false);
     engine.setSplatVisible(false, { mode: "360", showHorizon: false });
     syncHybridChrome("360");
-    if (!cinema.active && !userClosedFloorplan && window.innerWidth >= 960) {
-      setFloorplanOpen(true);
-    }
     engine.requestRender();
     return true;
   }
 
   function enterExteriorMode({ flyToPreset = null, instant = false } = {}) {
     if (splitCompareActive) setSplitCompare(false, { restoreTime: false });
-    if (tour360.active) {
-      tour360.exit();
-    }
+    ++viewRequest;
+    clearTimeout(roomFlight);
+    tour360.exit();
     if (dollhouse.active) {
       dollhouse.exit();
     }
@@ -975,6 +994,7 @@ async function boot() {
     engine.setSplatVisible(true, { mode: "3dgs", showHorizon: true });
     nav.setEnabled(true);
     syncHybridChrome("exterior");
+    if (activeCategory !== "tutti" && activeCategory !== "esterni") setCategoryFilter("esterni");
     setFloorplanOpen(false);
     if (flyToPreset) {
       activePresetId = flyToPreset.id;
@@ -1003,33 +1023,50 @@ async function boot() {
 
   async function enterDollhouseMode({ walk = false, keepPose = false } = {}) {
     if (splitCompareActive) setSplitCompare(false, { restoreTime: false });
-    if (tour360.active) {
-      tour360.exit();
-    }
+    const request = ++viewRequest;
+    clearTimeout(roomFlight);
+    tour360.cancelPending();
     setFloorplanOpen(false);
-    atmosphere.setExteriorVisible(false);
-    engine.setSplatVisible(false, { mode: "dollhouse", showHorizon: false });
-
+    const origin = tour360.active ? tour360.currentNode : null;
+    const direction = origin ? tour360.getLookDirection() : engine.camera.getWorldDirection(new THREE.Vector3());
+    if (walk && !dollhouse.walkModel) showToast("Carico gli interni per la passeggiata…");
     try {
-      await dollhouse.enter({ walk });
+      await dollhouse.ensureLoaded();
+      if (request !== viewRequest) return false;
+      if (walk) await dollhouse.ensureWalk();
+      if (request !== viewRequest) return false;
+      tour360.exit();
+      dollhouse.enter({ walk });
     } catch (err) {
+      if (request !== viewRequest) return false;
       console.error("[VillaViewer] Dollhouse load failed:", err);
-      showToast("Errore caricamento Dollhouse 3D");
-      enterExteriorMode();
+      showToast("Impossibile caricare il modello. Riprova tra poco.");
       return false;
     }
+    atmosphere.setExteriorVisible(false);
+    engine.setSplatVisible(false, { mode: "dollhouse", showHorizon: false });
 
     dollhouse.setTimeOfDay(atmosphere.timeOfDay);
     nav.setEnabled(true);
     if (walk) {
       nav.setMode("fly");
-      if (!keepPose) {
-        nav.setCameraPose([0.65, 1.48, 0.95], [0.2, 1.35, -8.5]);
+      if (origin) {
+        const pos = new THREE.Vector3(...origin.posThree);
+        dollhouse.surface.place(pos);
+        nav.setCameraPose(pos.toArray(), pos.addScaledVector(direction, 2).toArray());
+      } else if (!keepPose) {
+        const pos = new THREE.Vector3(1.15, 1.13, 1.45);
+        dollhouse.surface.place(pos);
+        nav.setCameraPose(pos.toArray(), [1.90, .60, -2.35]);
       }
+      engine.camera.fov = engine.camera.aspect < .85 ? 78 : 61;
+      engine.camera.updateProjectionMatrix();
+      showToast(isTouch ? "Trascina per guardarti intorno" : "Muoviti con WASD o le frecce");
     } else {
       nav.setMode("orbit");
       if (!keepPose) {
-        nav.setCameraPose(DOLLHOUSE_HERO_POSE.position, DOLLHOUSE_HERO_POSE.target);
+        const pose = engine.camera.aspect < 1 ? DOLLHOUSE_HERO_POSE.portrait : DOLLHOUSE_HERO_POSE;
+        nav.setCameraPose(pose.position, pose.target);
       }
     }
     els.btnDhCutaway?.setAttribute("aria-pressed", String(!walk));
@@ -1046,9 +1083,9 @@ async function boot() {
       if (ch.mode === "exterior") {
         enterExteriorMode({ instant: true });
       } else if (ch.mode === "dollhouse") {
-        await enterDollhouseMode({ walk: false, keepPose: true });
+        if (!await enterDollhouseMode({ walk: false, keepPose: true })) return false;
       } else if (ch.mode === "360" && ch.nodeId) {
-        await enterInterior360(ch.nodeId, { yawDeg: ch.yawStartDeg, instant: true });
+        if (!await enterInterior360(ch.nodeId, { yawDeg: ch.yawStartDeg, instant: true })) return false;
         setFloorplanOpen(false);
         els.roomPhotoCard.hidden = true;
         els.roomPhotoPill.hidden = true;
@@ -1079,6 +1116,8 @@ async function boot() {
       }
     },
     onStop: (silent) => {
+      ++viewRequest;
+      if (tour360.pendingId) tour360.cancelPending();
       els.cinemaHud.hidden = true;
       els.btnTour.setAttribute("aria-pressed", "false");
       syncHybridChrome(activeViewMode);
@@ -1100,6 +1139,7 @@ async function boot() {
     els.roomPhotoPill.hidden = true;
     els.btnTour.setAttribute("aria-pressed", "true");
     els.cinemaHud.hidden = false;
+    roomNav.show(false);
     if (els.presetsDock) els.presetsDock.hidden = true;
     if (els.dollhouseBar) els.dollhouseBar.hidden = true;
     await cinema.start(0);
@@ -1168,6 +1208,11 @@ async function boot() {
   }
 
   function updateActivePhotoCTA(nodeOverride = null, { autoExpand = false, forceExpand = false } = {}) {
+    if (tour360.active && !forceExpand) {
+      roomNav.update(tour360.currentNode);
+      activeRoomPhotoId = roomPhoto(tour360.currentNode)?.id || null;
+      return;
+    }
     const preset = activePresets.find((p) => p.id === activePresetId);
     const photoKey = nodeOverride?.photoId || (tour360.active ? tour360.currentNode?.photoId : null) || preset?.photoId;
     const linked = photoKey ? photosById.get(photoKey) : null;
@@ -1199,23 +1244,14 @@ async function boot() {
     if (!preset) return;
     if (cinema.active) cinema.stop({ silent: true });
     if (splitCompareActive) setSplitCompare(false, { restoreTime: false });
-    activePresetId = preset.id;
     els.btnTour.setAttribute("aria-pressed", "false");
 
     // Interior & Portal presets seamlessly activate Matterport 360° Cycles mode!
     if (preset.category !== "esterni" && tour360.nodes.length > 0) {
       const node = tour360.findNodeForPreset(preset.id);
       if (node && tour360.isNodeRendered(node.id)) {
-        const entered = await enterInterior360(node.id, { yawDeg: node.defaultYawDeg });
-        if (entered) {
-          els.presetsStrip.querySelectorAll(".preset-chip").forEach((c) => {
-            const isMatch = c.dataset.presetId === preset.id;
-            c.setAttribute("aria-pressed", String(isMatch));
-            if (isMatch) c.scrollIntoView({ block: "nearest", inline: "nearest" });
-          });
-          showToast(`Interni 360°: ${preset.label}`);
-          return;
-        }
+        await enterInterior360(node.id);
+        return;
       } else if (node) {
         // Node not yet rendered in local preview -> highlight Foto 8K Cycles & explain cleanly
         els.presetsStrip.querySelectorAll(".preset-chip").forEach((c) => {
@@ -1227,7 +1263,10 @@ async function boot() {
       }
     }
 
-    // Exterior preset -> ensure we are in pure Exterior 3DGS v10.5 mode!
+    activePresetId = preset.id;
+    ++viewRequest;
+    if (tour360.pendingId) tour360.cancelPending();
+    // Exterior preset
     if (tour360.active || dollhouse.active) {
       enterExteriorMode({ flyToPreset: preset, instant: !fly });
       if (fly) showToast(`Esterno 3D: ${preset.label}`);
@@ -1657,18 +1696,21 @@ async function boot() {
   // Wire primary Hybrid Mode & v2.0 UI controls
   els.btnViewExterior.addEventListener("click", () => {
     if (cinema.active) cinema.stop({ silent: true });
-    if (activeViewMode !== "exterior") {
+    if (activeViewMode !== "exterior" || tour360.pendingId) {
       const extPreset =
         activePresets.find((p) => p.id === activePresetId && p.category === "esterni") ||
         activePresets.find((p) => p.category === "esterni") ||
         activePresets[0];
       enterExteriorMode({ flyToPreset: extPreset });
-      showToast("Esterno 3D (3DGS v10.5 · Acqua WebGPU)");
+    } else {
+      ++viewRequest;
+      tour360.exit();
     }
   });
 
   els.btnViewDollhouse?.addEventListener("click", async () => {
     if (cinema.active) cinema.stop({ silent: true });
+    if (tour360.pendingId) tour360.cancelPending();
     if (!dollhouse.active) {
       const ok = await enterDollhouseMode({ walk: false });
       if (ok) showToast("Dollhouse 3D · clicca una stanza per tuffarti nel 360°");
@@ -1677,10 +1719,14 @@ async function boot() {
 
   els.btnViewInterior360.addEventListener("click", () => {
     if (cinema.active) cinema.stop({ silent: true });
-    if (!tour360.active) {
-      const startNode = tour360.getFirstRenderedNode();
+    if (tour360.active) {
+      ++viewRequest;
+      roomNav.browse();
+    } else {
+      const startNode = (dollhouse.walkMode && tour360.findNearestNode(engine.camera.position))
+        || tour360.getFirstRenderedNode();
       if (startNode) {
-        enterInterior360(startNode.id, { yawDeg: startNode.defaultYawDeg });
+        enterInterior360(startNode.id);
       } else {
         showToast("Tour 360° non disponibile");
       }
@@ -1689,45 +1735,21 @@ async function boot() {
 
   // Dollhouse 3D sub-controls (Cutaway Orbit vs Free 3D Walk inside villa vs Dive into nearest 360°)
   els.btnDhCutaway?.addEventListener("click", () => {
-    if (!dollhouse.active) return;
-    dollhouse.setWalkMode(false);
-    nav.setMode("orbit");
-    nav.flyTo(DOLLHOUSE_HERO_POSE.position, DOLLHOUSE_HERO_POSE.target, 700);
-    els.btnDhCutaway.setAttribute("aria-pressed", "true");
-    els.btnDhWalk?.setAttribute("aria-pressed", "false");
-    showToast("Dollhouse 3D · Spaccato dall'alto");
+    if (dollhouse.active) enterDollhouseMode();
   });
 
   els.btnDhWalk?.addEventListener("click", () => {
-    if (!dollhouse.active) return;
-    dollhouse.setWalkMode(true);
-    nav.setMode("fly");
-    nav.flyTo([0.65, 1.48, 0.95], [0.2, 1.35, -8.5], 700);
-    els.btnDhCutaway?.setAttribute("aria-pressed", "false");
-    els.btnDhWalk.setAttribute("aria-pressed", "true");
-    showToast("Cammina 3D Libero dentro la villa (WASD + mouse)");
+    if (dollhouse.active && !dollhouse.walkMode) enterDollhouseMode({ walk: true });
+  });
+  document.getElementById("room-walk").addEventListener("click", () => {
+    if (tour360.active) enterDollhouseMode({ walk: true });
   });
 
   els.btnDhEnter360?.addEventListener("click", () => {
     if (!tour360.nodes.length) return;
     const refPos = dollhouse.walkMode ? engine.camera.position : nav.orbit.target;
-    let bestNode = tour360.getFirstRenderedNode();
-    let bestDist = Infinity;
-    for (const n of tour360.nodes) {
-      if (!tour360.isNodeRendered(n.id) || !Array.isArray(n.pos)) continue;
-      const dx = n.pos[0] - refPos.x;
-      const dy = n.pos[1] - refPos.y;
-      const dz = n.pos[2] - refPos.z;
-      const d = Math.hypot(dx, dy, dz);
-      if (d < bestDist) {
-        bestDist = d;
-        bestNode = n;
-      }
-    }
-    if (bestNode) {
-      enterInterior360(bestNode.id, { yawDeg: bestNode.defaultYawDeg });
-      showToast(`Interni 360° 6K: ${bestNode.label}`);
-    }
+    const bestNode = tour360.findNearestNode(refPos) || tour360.getFirstRenderedNode();
+    if (bestNode) enterInterior360(bestNode.id, { preserveOrientation: dollhouse.walkMode });
   });
 
   // Atmosphere controls (Giorno / Tramonto / Notte + WebGPU water/fireflies + Split Compare)
@@ -1786,10 +1808,10 @@ async function boot() {
   });
 
   els.btnFloorplan.addEventListener("click", () => {
-    setFloorplanOpen(els.floorplanPanel.hidden, { byUser: true });
+    setFloorplanOpen(els.floorplanPanel.hidden);
   });
 
-  els.btnFpClose.addEventListener("click", () => setFloorplanOpen(false, { byUser: true }));
+  els.btnFpClose.addEventListener("click", () => setFloorplanOpen(false));
   els.btnFpExpand.addEventListener("click", () => {
     const next = !els.floorplanPanel.classList.contains("is-expanded");
     els.floorplanPanel.classList.toggle("is-expanded", next);
@@ -1809,10 +1831,15 @@ async function boot() {
     }
   });
 
-  els.btnOrbit.addEventListener("click", () => nav.setMode("orbit"));
+  els.btnOrbit.addEventListener("click", () => {
+    if (dollhouse.active) els.btnDhCutaway?.click();
+    else nav.setMode("orbit");
+  });
   els.btnFly.addEventListener("click", () => {
     // On mobile where btnOrbit is hidden, tapping Volo toggles between Fly and Orbit cleanly
-    if (window.innerWidth <= 720 && nav.mode === "fly") {
+    if (dollhouse.active) {
+      (dollhouse.walkMode ? els.btnDhCutaway : els.btnDhWalk)?.click();
+    } else if (window.innerWidth <= 720 && nav.mode === "fly") {
       nav.setMode("orbit");
     } else {
       nav.setMode("fly");
@@ -1822,6 +1849,10 @@ async function boot() {
   els.btnReset.addEventListener("click", () => {
     if (cinema.active) cinema.stop({ silent: true });
     if (splitCompareActive) setSplitCompare(false, { restoreTime: false });
+    if (tour360.active) {
+      enterInterior360(tour360.currentNode.id);
+      return;
+    }
     const hero = activePresets.find((p) => p.category === "esterni") || activePresets[0];
     if (hero) {
       setCategoryFilter("tutti");
@@ -1886,7 +1917,14 @@ async function boot() {
       }
       return;
     }
-    if (e.target.closest("input, select, textarea")) return;
+    if (e.target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (roomNav.handleKey(e)) return;
+    if (e.key === "Escape" && !els.floorplanPanel.hidden) {
+      setFloorplanOpen(false);
+      els.btnFloorplan.focus();
+      return;
+    }
+    if (nav.enabled && nav.mode === "fly" && ["d", "c"].includes(e.key.toLowerCase())) return;
     if (e.key === "d" || e.key === "D") {
       if (dollhouse.active) els.btnViewExterior.click();
       else els.btnViewDollhouse?.click();
@@ -1907,7 +1945,7 @@ async function boot() {
       return;
     }
     if (e.key === "m" || e.key === "M") {
-      setFloorplanOpen(els.floorplanPanel.hidden, { byUser: true });
+      setFloorplanOpen(els.floorplanPanel.hidden);
       return;
     }
     if (e.key === "i" || e.key === "I") {
@@ -1947,12 +1985,13 @@ async function boot() {
         return;
       }
     }
-    if (e.key >= "1" && e.key <= "9") {
+    if (e.key >= "1" && e.key <= "9" && !tour360.active) {
       const idx = Number(e.key) - 1;
       const chip = els.presetsStrip.children[idx];
       if (chip) chip.click();
     } else if ((e.key === "v" || e.key === "V") && !tour360.active) {
-      nav.setMode(nav.mode === "orbit" ? "fly" : "orbit");
+      if (dollhouse.active) (dollhouse.walkMode ? els.btnDhCutaway : els.btnDhWalk)?.click();
+      else nav.setMode(nav.mode === "orbit" ? "fly" : "orbit");
     } else if (e.key === "r" || e.key === "R") {
       els.btnReset.click();
     } else if (e.key === "p" || e.key === "P") {
@@ -2006,7 +2045,15 @@ async function boot() {
   });
 
   // Resize handling
-  window.addEventListener("resize", () => engine.resize());
+  window.addEventListener("resize", () => {
+    engine.resize();
+    tour360.resize();
+    if (dollhouse.walkMode) {
+      engine.camera.fov = engine.camera.aspect < .85 ? 78 : 61;
+      engine.camera.updateProjectionMatrix();
+    }
+    updateFloorplanLiveFov();
+  });
 
   // Proximity portals in Exterior 3DGS (Veranda -> Soggiorno, Corte Est -> Salone C4)
   const EXTERIOR_PORTALS = [
@@ -2044,7 +2091,8 @@ async function boot() {
         nav.update(dt, now);
       }
       if (dollhouse.active) {
-        dollhouse.updateLabels(els.viewport.clientWidth, els.viewport.clientHeight);
+        if (dollhouse.walkMode) projection.update(dollhouse.walkModel, engine.camera.position, dt);
+        else dollhouse.updateLabels(els.viewport.clientWidth, els.viewport.clientHeight);
       } else if (tour360.nodes.length > 0 && !cinema.active) {
         // Show subtle Portal CTA when flying/orbiting close to Veranda or Corte Est entrance
         let hitPortal = null;
@@ -2073,6 +2121,8 @@ async function boot() {
   async function loadTour360Manifest() {
     try {
       await tour360.loadManifest("./tour_360/tour_360_manifest.json");
+      els.btnViewInterior360.disabled = false;
+      els.btnFloorplan.disabled = false;
       renderFloorplanSvg();
       if (window.__villaViewer) {
         window.__villaViewer.tour360 = tour360;
@@ -2140,7 +2190,7 @@ async function boot() {
     const sizeLabel = fmt.totalMB ? `${fmt.totalMB} MB` : "";
     const shortName = fmt.label || "Esterni 3DGS HD · Interni 360° 6K";
     exteriorSubtitle = `${shortName} · ${sizeLabel}`;
-    if (!tour360.active) {
+    if (!tour360.active && !dollhouse.active) {
       els.subtitle.textContent = exteriorSubtitle;
     }
     return res;
@@ -2203,6 +2253,14 @@ async function boot() {
 
       await loadManifestFormat(activeManifest, activeManifest.defaultFormat || Object.keys(activeManifest.formats)[0]);
       await Promise.all([photosPromise, tour360Promise]);
+
+      // A room link can open the tour directly. Respect a manual selection
+      // made while the exterior and gallery were still loading.
+      const roomId = new URLSearchParams(location.search).get("interni");
+      if (roomId !== null && viewRequest === 0 && !cinema.active) {
+        const point = roomId ? tour360.nodesById.get(roomId) : tour360.getFirstRenderedNode();
+        if (point) await enterInterior360(point.id, { instant: true });
+      }
     } else {
       renderCategoryTabs();
       renderPresetButtons();

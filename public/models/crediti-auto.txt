@@ -1,0 +1,16 @@
+Car Concept
+Modello di Eric Chadwick. © 2024 Darmstadt Graphics Group GmbH.
+Basato sul modello originale di Unity Fan (CC0).
+
+Fonte e crediti
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/Models/CarConcept/metadata.json
+
+Licenza Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/Models/CarConcept/LICENSE.md
+
+Adattamento per Villa Trulli. Sono state rimosse le texture e la grafica
+dei marchi. I materiali, la vernice, i fari e la scala sono stati adattati
+alla scena. Per la passeggiata e lo spaccato la mesh è stata ottimizzata.
+I marchi e i loghi sono esclusi dalla licenza del modello.

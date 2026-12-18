@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./src/style.css" />
+  <link rel="stylesheet" href="./src/interiors.css" />
 </head>
 <body>
   <a href="#scene-canvas-host" class="skip-link visually-hidden">Vai alla scena 3D</a>
@@ -119,7 +120,7 @@
             </svg>
             <span class="tb-label">Dollhouse</span>
           </button>
-          <button type="button" id="btn-view-interior360" class="tb-btn" aria-pressed="false" aria-label="Interni 360° Cycles stile Matterport" title="Entra negli Interni 360° Cycles con navigazione Depth-Morph (tasto I)">
+          <button type="button" id="btn-view-interior360" disabled class="tb-btn" aria-pressed="false" aria-label="Interni a 360°" title="Entra negli interni o scegli una stanza (I)">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="9" />
               <ellipse cx="12" cy="12" rx="9" ry="3.8" />
@@ -171,7 +172,7 @@
             </svg>
             <span class="tb-label">Cinema</span>
           </button>
-          <button type="button" id="btn-floorplan" class="tb-btn" aria-pressed="false" aria-controls="floorplan-panel" aria-label="Apri o chiudi Planimetria Interattiva" title="Planimetria Interattiva 38 nodi 360° (tasto M)">
+          <button type="button" id="btn-floorplan" disabled class="tb-btn" aria-pressed="false" aria-controls="floorplan-panel" aria-label="Apri o chiudi Planimetria Interattiva" title="Planimetria Interattiva 38 nodi 360° (tasto M)">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="18" height="18" rx="2" />
               <path d="M3 10h9v11" />
@@ -307,9 +308,9 @@
 
     <div class="popover-section">
       <label for="range-interior-bright" class="field-label">
-        Luminosità Interni 360° <span id="interior-bright-val" class="mono-val">104%</span>
+        Luminosità Interni 360° <span id="interior-bright-val" class="mono-val">100%</span>
       </label>
-      <input id="range-interior-bright" type="range" min="0.85" max="1.35" step="0.02" value="1.04" class="field-range" />
+      <input id="range-interior-bright" type="range" min="0.85" max="1.35" step="0.01" value="1.00" class="field-range" />
     </div>
 
     <div class="popover-section toggle-row">
@@ -335,9 +336,11 @@
       <summary>Comandi desktop e mobile</summary>
       <ul class="help-list">
         <li><strong>Esterno 3D &amp; Atmosfera:</strong> orbita o vola tra trulli, piscina e giardino (<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>Q</kbd>/<kbd>E</kbd>, <kbd>V</kbd> Orbita/Volo). Premi <kbd>L</kbd> per <strong>Giorno / Tramonto / Notte</strong> e <kbd>C</kbd> per il <strong>Confronto a tendina</strong>.</li>
-        <li><strong>Dollhouse 3D:</strong> premi <kbd>D</kbd> per lo spaccato architettonico 3D senza tetti, clicca una stanza per tuffarti nel 360° 6K oppure scegli <strong>Cammina 3D Libero</strong>.</li>
-        <li><strong>Interni 360° Cycles:</strong> premi <kbd>I</kbd> o clicca una stanza / planimetria (<kbd>M</kbd>). Trascina per guardarti intorno, clicca gli anelli sul pavimento o <kbd>W</kbd>/<kbd>S</kbd> per camminare.</li>
-        <li><strong>Cinema &amp; Foto 8K:</strong> premi <kbd>G</kbd> per il tour guidato <strong>Cinema</strong>, <kbd>P</kbd> per i render 8K Cycles, <kbd>R</kbd> per tornare alla vista Hero.</li>
+        <li>Con <kbd>D</kbd> apri lo spaccato 3D. Scegli una stanza o entra nella passeggiata con <strong>Cammina</strong>.</li>
+        <li>Con <kbd>I</kbd> entri nei panorami. Trascina per guardarti intorno e usa due dita o la rotella per ingrandire.</li>
+        <li><kbd>A</kbd> apre gli Ambienti. Usa <kbd>←</kbd> e <kbd>→</kbd> per le altre viste della stanza, <kbd>H</kbd> per nascondere i comandi e <kbd>M</kbd> per la pianta.</li>
+        <li>I cerchi sul pavimento e i tasti <kbd>W</kbd> e <kbd>S</kbd> portano ai punti vicini. La passeggiata 3D segue i pavimenti con le frecce o <kbd>WASD</kbd>.</li>
+        <li><kbd>G</kbd> avvia il tour Cinema, <kbd>P</kbd> apre le foto 8K e <kbd>R</kbd> ripristina l’inquadratura.</li>
       </ul>
     </details>
   </aside>
@@ -438,7 +441,7 @@
     <div class="fp-canvas-wrap">
       <div class="fp-map-box">
         <img id="fp-img" class="fp-img" src="./tour_360/floorplan.png" alt="Planimetria architettonica Villa Trulli" decoding="async" />
-        <svg id="floorplan-svg" class="fp-svg" viewBox="0 0 420 1110" role="group" aria-label="Nodi panoramici 360° sulla planimetria"></svg>
+        <svg id="floorplan-svg" class="fp-svg" viewBox="0 0 600 1230" role="group" aria-label="Nodi panoramici 360° sulla planimetria"></svg>
       </div>
     </div>
     <footer class="fp-footer">
@@ -473,11 +476,59 @@
     </div>
   </nav>
 
+  <nav id="room-nav" aria-label="Esplora gli interni" hidden>
+    <div class="room-current">
+      <div class="room-caption" aria-live="polite" aria-atomic="true">
+        <h2 id="room-name"></h2>
+        <div class="room-angle"><span id="room-count"></span><span id="room-position"></span></div>
+      </div>
+      <div id="room-stepper" role="group" aria-label="Altre viste della stanza">
+        <button id="room-previous" type="button" aria-label="Vista precedente">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <button id="room-next" type="button" aria-label="Vista successiva">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="room-actions">
+      <a id="room-credit" href="./models/crediti-auto.txt" target="_blank" rel="noopener" hidden>Crediti auto</a>
+      <button id="room-still" type="button"><img alt="" width="50" height="34"><span>Foto 8K</span></button>
+      <button id="room-browse" type="button" aria-haspopup="dialog" aria-controls="room-atlas">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Ambienti
+      </button>
+      <button id="room-walk" type="button" aria-label="Cammina da qui in 3D" title="Cammina da qui in 3D">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m6 13 1-4 5-2 2 6 4 1m-6-7-2 7 4 3 1 5m-5-8-2 5-4 1"/></svg>
+        <span>Cammina</span>
+      </button>
+      <button id="room-focus" type="button" aria-label="Nascondi i comandi" title="Vista libera (H)" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.3"/><path class="eye-line" d="M3 3l18 18"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <dialog id="room-atlas" aria-labelledby="room-atlas-title">
+    <header>
+      <h2 id="room-atlas-title">Ambienti</h2>
+      <button type="button" id="room-close" aria-label="Chiudi ambienti">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg>
+      </button>
+    </header>
+    <div id="room-filters" role="group" aria-label="Filtra gli ambienti"></div>
+    <div id="room-grid"></div>
+  </dialog>
+  <div id="room-progress" hidden>
+    <span role="status"></span>
+    <button id="room-retry" type="button" hidden>Riprova</button>
+    <button id="room-dismiss" type="button" hidden aria-label="Chiudi avviso">×</button>
+  </div>
+
   <!-- Dollhouse 3D Bottom Sub-Controls (Cutaway Orbit vs Free 3D Walk inside Villa) -->
   <div id="dollhouse-bar" class="dollhouse-bar" hidden role="toolbar" aria-label="Controlli Dollhouse 3D">
     <button type="button" id="btn-dh-cutaway" class="dh-bar-btn" aria-pressed="true">Spaccato 3D</button>
-    <button type="button" id="btn-dh-walk" class="dh-bar-btn" aria-pressed="false">Cammina 3D Libero</button>
-    <button type="button" id="btn-dh-enter360" class="dh-bar-btn dh-bar-accent">Apri 360° 6K qui</button>
+    <button type="button" id="btn-dh-walk" class="dh-bar-btn" aria-pressed="false">Passeggiata 3D</button>
+    <button type="button" id="btn-dh-enter360" class="dh-bar-btn dh-bar-accent">Apri 360° qui</button>
   </div>
 
   <!-- Guided Cinema Mode HUD Bar (Chapter captions, progress & playback controls) -->

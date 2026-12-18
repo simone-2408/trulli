@@ -171,6 +171,7 @@ export class VillaCinemaEngine {
     this.chapterIdx = 0;
     this.elapsedInChapter = 0;
     this._switching = false;
+    this._change = 0;
     this._curves = new Map();
     this._tmpPos = new THREE.Vector3();
     this._tmpTarget = new THREE.Vector3();
@@ -197,6 +198,7 @@ export class VillaCinemaEngine {
     this.active = false;
     this.paused = false;
     this._switching = false;
+    this._change++;
     this.onStop(silent);
   }
 
@@ -222,14 +224,19 @@ export class VillaCinemaEngine {
     this.chapterIdx = safeIdx;
     this.elapsedInChapter = 0;
     const ch = CINEMA_CHAPTERS[safeIdx];
+    const change = ++this._change;
     this._switching = true;
     this.onChapterChange(ch, safeIdx, CINEMA_CHAPTERS.length, this.paused);
     try {
-      await this.onSwitchMode(ch);
-      if (!this.active) return;
+      const switched = await this.onSwitchMode(ch);
+      if (!this.active || change !== this._change) return;
+      if (switched === false) {
+        this.stop({ silent: true });
+        return;
+      }
       this._applyFrame(ch, 0);
     } finally {
-      this._switching = false;
+      if (change === this._change) this._switching = false;
     }
   }
 

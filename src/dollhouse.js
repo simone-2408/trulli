@@ -1,10 +1,13 @@
 import * as THREE from "three";
+import { loadWalkSurface } from "./walkSurface.js";
+import { addMissingUVs, lightWalk, loadWalkModel } from "./walk.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 // Curated 3D room markers projected over the cutaway Dollhouse (aligned 1:1 to Three.js world space)
 export const DOLLHOUSE_ROOMS = [
   { id: "piscina", label: "Piscina & Veranda", category: "esterni", pos: [0.2, -0.5, 22.8], targetType: "exterior", presetId: "Hero_02_Pool_Veranda" },
+  { id: "garage", label: "Garage", category: "esterni", pos: [-8.99, 2.52, 6.45], targetType: "360", nodeId: "GAR01_Soglia" },
   { id: "cucina", label: "Cucina Isola", category: "giorno", pos: [-3.4, 2.4, 4.4], targetType: "360", nodeId: "CU01_Cucina_Ingresso", presetId: "Int_Cucina_01_HeroN" },
   { id: "pranzo", label: "Sala da Pranzo", category: "giorno", pos: [-2.4, 2.4, 0.2], targetType: "360", nodeId: "PR02_Pranzo_Tavola", presetId: "Int_Pranzo_01_HeroSE" },
   { id: "soggiorno", label: "Soggiorno Lino", category: "giorno", pos: [1.5, 2.4, -0.8], targetType: "360", nodeId: "S02_Soggiorno_Centro", presetId: "Int_Sogg_01_HeroDiag" },
@@ -30,8 +33,9 @@ const ROOM_LIGHT_DEFS = [
 
 // Broadside 3/4 axonometric framing so all rooms + veranda + pool spread cleanly across the screen
 export const DOLLHOUSE_HERO_POSE = {
-  position: [36.5, 27.5, 5.5],
-  target: [-0.8, 0.2, -1.5],
+  position: [19, 41.5, 4.5],
+  target: [-1.85, 0.1, 2.1],
+  portrait: { position: [-1.25, 69, 21.5], target: [-2.32, .1, 4] },
 };
 
 function lerp(a, b, t) {
@@ -96,6 +100,9 @@ export class VillaDollhouseEngine {
     }
 
     this.modelGroup = null;
+    this.walkModel = null;
+    this.walkLoading = null;
+    this.diffuseMaps = [];
     this.poolWaterMaterials = [];
     this.studioBg = new THREE.Color(0x181e27);
     this.labelButtons = [];
@@ -155,6 +162,7 @@ export class VillaDollhouseEngine {
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             for (const m of mats) {
               const mapName = m.map?.name || "";
+              if (m.map && !this.diffuseMaps.includes(m.map)) this.diffuseMaps.push(m.map);
               if (!texTravertine && /Travertine009.*Color/i.test(mapName)) texTravertine = m.map;
               if (!texChiancheClean && /Tiles143.*Color/i.test(mapName)) texChiancheClean = m.map;
               if (!texPlaster && /Plaster003.*Color/i.test(mapName)) texPlaster = m.map;
@@ -165,6 +173,9 @@ export class VillaDollhouseEngine {
           const processedMats = new Set();
           this.modelGroup.traverse((obj) => {
             if (!obj.isMesh || !obj.material) return;
+            addMissingUVs(obj.geometry);
+            const { uv, uv1 } = obj.geometry.attributes;
+            if (uv && !uv1) obj.geometry.setAttribute("uv1", uv);
             const meshName = (obj.name || "").toLowerCase();
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             for (const m of mats) {
@@ -266,20 +277,29 @@ export class VillaDollhouseEngine {
     return this.loadingPromise;
   }
 
-  async enter({ walk = false } = {}) {
-    await this.ensureLoaded();
-    this.active = true;
-    this.walkMode = Boolean(walk);
-    this.rootGroup.visible = true;
-    if (this.labelsContainer) {
-      this.labelsContainer.hidden = this.walkMode;
+  async ensureWalk() {
+    if (this.walkModel) return;
+    if (!this.walkLoading) {
+      this.walkLoading = Promise.all([loadWalkModel(this.diffuseMaps), loadWalkSurface()]).then(([model, surface]) => {
+        this.surface = surface;
+        model.visible = false;
+        this.rootGroup.add(model);
+        this.walkModel = model;
+      }).finally(() => { this.walkLoading = null; });
     }
-    this.onDirty();
-    return true;
+    await this.walkLoading;
+  }
+
+  enter({ walk = false } = {}) {
+    this.active = this.rootGroup.visible = true;
+    this.setWalkMode(walk);
   }
 
   setWalkMode(walk) {
-    this.walkMode = Boolean(walk);
+    this.walkMode = Boolean(walk && this.walkModel);
+    this.modelGroup.visible = this.plinth.visible = !this.walkMode;
+    if (this.walkModel) this.walkModel.visible = this.walkMode;
+    this.setTimeOfDay(this.timeOfDay || 0);
     if (this.labelsContainer && this.active) {
       this.labelsContainer.hidden = this.walkMode;
     }
@@ -298,6 +318,8 @@ export class VillaDollhouseEngine {
 
   /** Updates real-time sun angle, colors, and interior room lamps to match Day/Sunset/Night slider. */
   setTimeOfDay(t) {
+    this.timeOfDay = t;
+    if (this.walkMode && this.walkModel) lightWalk(this.walkModel, t);
     const sunset = Math.max(0, 1 - Math.abs(t - 0.5) * 2.0);
     const night = Math.max(0, (t - 0.5) * 2.0);
 
@@ -346,6 +368,9 @@ export class VillaDollhouseEngine {
         const k = (t - 0.5) * 2.0;
         this.studioBg.setRGB(lerp(0.115, 0.038, k), lerp(0.105, 0.052, k), lerp(0.135, 0.086, k));
       }
+      if (this.walkMode) {
+        this.studioBg.setRGB(.86 - night * .74, .88 - sunset * .15 - night * .72, .87 - sunset * .3 - night * .65);
+      }
       this.scene.background = this.studioBg;
     }
   }
@@ -364,7 +389,9 @@ export class VillaDollhouseEngine {
       this._projVec.project(this.camera);
       const inFront = this._projVec.z >= -1 && this._projVec.z <= 1;
       const sx = (this._projVec.x * 0.5 + 0.5) * viewportW;
-      const sy = (-this._projVec.y * 0.5 + 0.5) * viewportH;
+      // Keep the car visible below the garage label in both orientations.
+      const offset = room.id === "garage" ? (isMobile ? 48 : 36) : 0;
+      const sy = (-this._projVec.y * 0.5 + 0.5) * viewportH - offset;
       const onScreen = inFront && sx >= padX && sx <= viewportW - padX && sy >= minY && sy <= maxY;
       btn.hidden = !onScreen;
       if (onScreen) {
@@ -401,5 +428,11 @@ export class VillaDollhouseEngine {
     this.scene.remove(this.rootGroup);
     this.plinth.geometry.dispose();
     this.plinth.material.dispose();
+    this.walkModel?.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      mesh.geometry.dispose();
+      mesh.material.map?.dispose();
+      mesh.material.dispose();
+    });
   }
 }

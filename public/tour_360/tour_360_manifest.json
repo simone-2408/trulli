@@ -1,5 +1,5 @@
 {
-  "version": "villa_trulli_v107_matterport_360_cycles",
+  "version": "villa_trulli_v109_interni",
   "generatedAt": "2026-12-17T11:18:11Z",
   "sceneOriginBlender": [
     -4.0,
@@ -8,8 +8,8 @@
   ],
   "panoWidth": 6144,
   "panoHeight": 3072,
-  "depthWidth": 384,
-  "depthHeight": 192,
+  "depthWidth": 512,
+  "depthHeight": 256,
   "depthRangeM": [
     0.15,
     18.0
@@ -18,19 +18,19 @@
   "startNodeId": "S01_Soglia_Veranda",
   "floorplan": {
     "image": "floorplan.png",
-    "width": 420,
-    "height": 1110,
+    "width": 600,
+    "height": 1230,
     "boundsBlender": {
-      "xmin": -11.0,
-      "xmax": 3.0,
-      "ymin": 3.0,
-      "ymax": 40.0
+      "xmin": -17,
+      "xmax": 3,
+      "ymin": -1,
+      "ymax": 40
     },
     "boundsThree": {
-      "xmin": -7.0,
-      "xmax": 7.0,
-      "zmin": -29.0,
-      "zmax": 8.0
+      "xmin": -13,
+      "xmax": 7,
+      "zmin": -29,
+      "zmax": 12
     }
   },
   "nodes": [
@@ -577,15 +577,15 @@
       "linkedPresetId": "Int_C3_01_HeroNE",
       "photoId": "17_Camera_Matrimoniale_C3",
       "blenderPos": [
-        -5.15,
-        22.85,
-        1.5835
+        -5.90793,
+        21.22143,
+        1.584
       ],
       "floorZBlender": 0.1035,
       "posThree": [
-        -1.15,
-        1.5835,
-        -11.85
+        -1.90793,
+        1.584,
+        -10.22143
       ],
       "floorYThree": 0.1035,
       "defaultYawDeg": -98.4,
@@ -607,15 +607,15 @@
       "linkedPresetId": null,
       "photoId": "17_Camera_Matrimoniale_C3",
       "blenderPos": [
-        -6.5,
-        22.1,
-        1.594
+        -6.36465,
+        22.51504,
+        1.584
       ],
       "floorZBlender": 0.114,
       "posThree": [
-        -2.5,
-        1.594,
-        -11.1
+        -2.36465,
+        1.584,
+        -11.51504
       ],
       "floorYThree": 0.114,
       "defaultYawDeg": -76.8,
@@ -697,15 +697,15 @@
       "linkedPresetId": "Int_C5_01_HeroSE",
       "photoId": "18_Camera_Matrimoniale_C5",
       "blenderPos": [
-        -5.05,
-        25.55,
-        1.5836
+        -4.97266,
+        27.7104,
+        1.584
       ],
       "floorZBlender": 0.1036,
       "posThree": [
-        -1.05,
-        1.5836,
-        -14.55
+        -0.97266,
+        1.584,
+        -16.7104
       ],
       "floorYThree": 0.1036,
       "defaultYawDeg": -62.2,
@@ -728,15 +728,15 @@
       "linkedPresetId": null,
       "photoId": "18_Camera_Matrimoniale_C5",
       "blenderPos": [
-        -6.35,
-        26.35,
-        1.58
+        -5.72112,
+        25.92955,
+        1.584
       ],
       "floorZBlender": 0.1,
       "posThree": [
-        -2.35,
-        1.58,
-        -15.35
+        -1.72112,
+        1.584,
+        -14.92955
       ],
       "floorYThree": 0.1,
       "defaultYawDeg": -59.6,
@@ -947,15 +947,15 @@
       "linkedPresetId": null,
       "photoId": "16_Camera_Master_Suite_C8",
       "blenderPos": [
-        -5.7523,
-        34.06,
-        1.594
+        -4.78929,
+        33.72938,
+        1.584
       ],
       "floorZBlender": 0.114,
       "posThree": [
-        -1.7523,
-        1.594,
-        -23.06
+        -0.78929,
+        1.584,
+        -22.72938
       ],
       "floorYThree": 0.114,
       "defaultYawDeg": 0.0,
@@ -1102,15 +1102,15 @@
       "linkedPresetId": "Int_C7_01_HeroSE",
       "photoId": "19_Camera_Matrimoniale_C7",
       "blenderPos": [
-        -0.2,
-        31.15,
-        1.594
+        -0.42415,
+        31.31492,
+        1.584
       ],
       "floorZBlender": 0.114,
       "posThree": [
-        3.8,
-        1.594,
-        -20.15
+        3.57585,
+        1.584,
+        -20.31492
       ],
       "floorYThree": 0.114,
       "defaultYawDeg": -48.6,
@@ -1215,6 +1215,58 @@
       "depthUrl": "./tour_360/depths/B24_02_BagnoOspiti_Centro_depth.png",
       "panoUrl": "./tour_360/panos/B24_02_BagnoOspiti_Centro.webp",
       "panoMasterFile": "B24_02_BagnoOspiti_Centro.png"
+    },
+    {
+      "id": "GAR01_Soglia",
+      "label": "Garage",
+      "category": "portali",
+      "isPortal": false,
+      "linkedPresetId": null,
+      "photoId": null,
+      "defaultYawDeg": -35,
+      "floorZBlender": -0.487,
+      "floorYThree": -0.487,
+      "neighbors": [
+        "GAR02_Fianco"
+      ],
+      "panoUrl": "./tour_360/panos/GAR01_Soglia.webp",
+      "depthUrl": "./tour_360/depths/GAR01_Soglia_depth.png",
+      "blenderPos": [
+        -10.74,
+        1.347,
+        1.02
+      ],
+      "posThree": [
+        -6.74,
+        1.02,
+        9.653
+      ]
+    },
+    {
+      "id": "GAR02_Fianco",
+      "label": "Garage",
+      "category": "portali",
+      "isPortal": false,
+      "linkedPresetId": null,
+      "photoId": null,
+      "defaultYawDeg": 146,
+      "floorZBlender": -0.487,
+      "floorYThree": -0.487,
+      "neighbors": [
+        "GAR01_Soglia"
+      ],
+      "panoUrl": "./tour_360/panos/GAR02_Fianco.webp",
+      "depthUrl": "./tour_360/depths/GAR02_Fianco_depth.png",
+      "blenderPos": [
+        -14.483,
+        7.838,
+        0.994
+      ],
+      "posThree": [
+        -10.483,
+        0.994,
+        3.162
+      ]
     }
   ]
 }
