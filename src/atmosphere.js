@@ -29,102 +29,115 @@ import {
 import { MeshBasicNodeMaterial } from "three/webgpu";
 
 // Exact Blender -> Three.js coordinates extracted from Villa_Trulli_Cycles_v10.5_Interni.blend
-// (ThreeX = Bx + 4.0, ThreeY = Bz, ThreeZ = -(By - 11.0))
+// (ThreeX = Bx + 4.0, ThreeY = Bz, ThreeZ = 11.0 - By)
 const POOL_CENTER = new THREE.Vector3(0.135, -2.348, 24.475);
 const POOL_SIZE = { width: 11.94, depth: 6.22 };
 
-// Volumetric 3D architectural night-light anchors placed directly on the 1.70M RAD splats
-const ARCHITECTURAL_LIGHTS = [
-  // Underwater swimming pool basin (BOX SDF -> luminous turquoise glow)
-  {
-    id: "pool_basin",
-    type: SplatEditSdfType.BOX,
-    pos: [0.135, -2.55, 24.475],
-    scale: [6.2, 1.45, 3.3],
-    radius: 0.55,
-    dayColor: [0, 0, 0],
-    nightColor: [0.04, 0.42, 0.52],
-    sunsetWeight: 0.45,
-  },
-  // Veranda East arches & outdoor dining table (2 rattan pendants)
+// Physically-based MULTIPLICATIVE 2700K architectural light volumes tucked strictly inside
+// real fixtures, vaulted veranda bays, under-pergola seating, portal arches & terrace lanterns.
+// Using MULTIPLY_RGBA preserves stone mortar contrast and dark shadows (zero milky additive fog!)
+// and keeps roof parapets, pergola tops, and upper Trulli cones dark and sculptural at night.
+const WARM_ARCHITECTURAL_LIGHTS = [
+  // Veranda East arched gallery & outdoor dining table (2 rattan pendants, strictly below roof slab)
   {
     id: "veranda_dining",
-    type: SplatEditSdfType.SPHERE,
-    pos: [1.58, 1.3, 4.4],
-    radius: 4.8,
-    nightColor: [0.46, 0.27, 0.11],
-    sunsetWeight: 0.4,
+    type: SplatEditSdfType.BOX,
+    pos: [1.85, 0.78, 4.80],
+    scale: [1.45, 1.15, 2.40],
+    radius: 0.25,
+    strength: 1.05,
+    sunsetStrength: 0.85,
   },
-  // Veranda SW lounge daybeds
+  // Veranda SW vaulted lounge bay (oak daybeds, jute rug & floor lanterns, below roof slab)
   {
     id: "veranda_lounge",
-    type: SplatEditSdfType.SPHERE,
-    pos: [-3.1, 0.65, 8.8],
-    radius: 4.4,
-    nightColor: [0.42, 0.24, 0.09],
-    sunsetWeight: 0.35,
+    type: SplatEditSdfType.BOX,
+    pos: [-2.65, 0.78, 8.85],
+    scale: [2.90, 1.15, 1.80],
+    radius: 0.25,
+    strength: 1.18,
+    sunsetStrength: 0.65,
   },
-  // Solarium Puglian cane pergola
+  // Curved stone steps between veranda & central solarium loungers (subtle warm step light)
   {
-    id: "pergola_solarium",
+    id: "solarium_steps",
     type: SplatEditSdfType.SPHERE,
-    pos: [-4.55, 0.2, 16.65],
-    radius: 4.2,
-    nightColor: [0.40, 0.23, 0.09],
-    sunsetWeight: 0.35,
+    pos: [-0.85, -0.82, 14.50],
+    radius: 1.55,
+    strength: 0.56,
+    sunsetStrength: 0.18,
   },
-  // Pool terrace lanterns (NE & SE parasols / loungers)
+  // Solarium Puglian cane pergola (strictly UNDER the canopy at Y=-1.1..+0.6, never lighting roof top)
+  {
+    id: "pergola_under",
+    type: SplatEditSdfType.BOX,
+    pos: [-4.55, -0.38, 16.65],
+    scale: [2.15, 0.78, 1.65],
+    radius: 0.22,
+    strength: 0.88,
+    sunsetStrength: 0.24,
+  },
+  // Pool terrace East loungers & striped parasols (low warm lantern light below parasol tops)
   {
     id: "pool_lanterns_east",
-    type: SplatEditSdfType.SPHERE,
-    pos: [6.8, -1.65, 24.3],
-    radius: 5.0,
-    nightColor: [0.36, 0.21, 0.08],
-    sunsetWeight: 0.35,
+    type: SplatEditSdfType.BOX,
+    pos: [7.40, -1.95, 24.40],
+    scale: [1.55, 0.85, 3.00],
+    radius: 0.25,
+    strength: 0.82,
+    sunsetStrength: 0.32,
   },
-  // Pool terrace lanterns (NW & SW coping + ancient olive tree)
+  // Pool coping West bronze lanterns (tight low warm pools, zero spill onto olive foliage)
   {
-    id: "pool_lanterns_west",
+    id: "pool_lantern_nw",
     type: SplatEditSdfType.SPHERE,
-    pos: [-6.4, -1.65, 24.3],
-    radius: 4.5,
-    nightColor: [0.32, 0.19, 0.08],
-    sunsetWeight: 0.3,
+    pos: [-6.35, -2.02, 21.15],
+    radius: 1.35,
+    strength: 0.76,
+    sunsetStrength: 0.45,
   },
-  // Trulli Central Portal C4 & stone steps (warm interior hearth spill)
+  {
+    id: "pool_lantern_sw",
+    type: SplatEditSdfType.SPHERE,
+    pos: [-6.35, -2.02, 27.80],
+    radius: 1.35,
+    strength: 0.76,
+    sunsetStrength: 0.45,
+  },
+  // Trulli Central Portal C4 & stone steps (warm interior hearth glow spilling strictly out the arch)
   {
     id: "trulli_portal_c4",
     type: SplatEditSdfType.SPHERE,
-    pos: [4.2, 1.45, -14.3],
-    radius: 5.2,
-    nightColor: [0.48, 0.28, 0.11],
-    sunsetWeight: 0.42,
+    pos: [3.55, 0.85, -14.30],
+    radius: 2.05,
+    strength: 1.08,
+    sunsetStrength: 0.85,
   },
-  // East facade arched windows & stone court (Soggiorno / Ingresso / Camera Giuseppe)
+  // Soggiorno & Ingresso East arched window spill onto limestone court
   {
-    id: "east_windows_south",
+    id: "east_arch_south",
     type: SplatEditSdfType.SPHERE,
-    pos: [3.8, 1.4, -4.5],
-    radius: 4.8,
-    nightColor: [0.38, 0.23, 0.09],
-    sunsetWeight: 0.35,
+    pos: [3.65, 0.78, -2.80],
+    radius: 1.95,
+    strength: 0.86,
+    sunsetStrength: 0.65,
+  },
+  // Trulli East stone facade recessed base grazers (keeps conical roofs sculptural above)
+  {
+    id: "east_trulli_mid",
+    type: SplatEditSdfType.SPHERE,
+    pos: [2.95, 0.65, -8.80],
+    radius: 1.85,
+    strength: 0.72,
+    sunsetStrength: 0.45,
   },
   {
-    id: "east_windows_north",
+    id: "east_trulli_north",
     type: SplatEditSdfType.SPHERE,
-    pos: [3.8, 1.4, -21.5],
-    radius: 4.8,
-    nightColor: [0.36, 0.21, 0.09],
-    sunsetWeight: 0.32,
-  },
-  // Olive grove spotlight (terrazzino vicino alla vasca)
-  {
-    id: "olive_uplight_pool",
-    type: SplatEditSdfType.SPHERE,
-    pos: [-11.5, -1.1, 24.4],
-    radius: 4.6,
-    nightColor: [0.28, 0.18, 0.08],
-    sunsetWeight: 0.25,
+    pos: [3.55, 0.70, -20.50],
+    radius: 2.05,
+    strength: 0.76,
+    sunsetStrength: 0.50,
   },
 ];
 
@@ -136,50 +149,50 @@ function lerpRGB(c1, c2, t) {
   return [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
 }
 
-function rgbToHex(rgb) {
+function rgbToCss(rgb, alpha = 1) {
   const r = Math.max(0, Math.min(255, Math.round(rgb[0] * 255)));
   const g = Math.max(0, Math.min(255, Math.round(rgb[1] * 255)));
   const b = Math.max(0, Math.min(255, Math.round(rgb[2] * 255)));
-  return `rgb(${r},${g},${b})`;
+  return alpha >= 0.999 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
 }
 
-// Sky gradient stops (top zenith -> horizon -> puglian earth below horizon)
+// Sky gradient stops (top zenith -> upper sky -> twilight band -> horizon -> Puglian earth below)
 const SKY_DAY = [
-  [0.0, [0.275, 0.498, 0.725]],
-  [0.28, [0.416, 0.624, 0.816]],
-  [0.45, [0.651, 0.773, 0.875]],
-  [0.492, [0.812, 0.863, 0.894]],
-  [0.508, [0.718, 0.729, 0.584]],
-  [0.56, [0.620, 0.659, 0.478]],
-  [0.72, [0.498, 0.553, 0.369]],
-  [1.0, [0.388, 0.439, 0.282]],
+  [0.0, [0.255, 0.482, 0.725]],
+  [0.24, [0.392, 0.608, 0.816]],
+  [0.42, [0.635, 0.768, 0.882]],
+  [0.492, [0.815, 0.866, 0.898]],
+  [0.508, [0.680, 0.695, 0.545]],
+  [0.57, [0.565, 0.605, 0.430]],
+  [0.74, [0.435, 0.485, 0.320]],
+  [1.0, [0.335, 0.382, 0.240]],
 ];
 
 const SKY_SUNSET = [
-  [0.0, [0.165, 0.212, 0.412]],
-  [0.26, [0.408, 0.302, 0.478]],
-  [0.42, [0.863, 0.475, 0.322]],
-  [0.492, [0.976, 0.733, 0.431]],
-  [0.508, [0.498, 0.376, 0.267]],
-  [0.56, [0.345, 0.290, 0.212]],
-  [0.72, [0.235, 0.216, 0.165]],
-  [1.0, [0.145, 0.141, 0.118]],
+  [0.0, [0.068, 0.132, 0.325]],
+  [0.24, [0.165, 0.215, 0.415]],
+  [0.39, [0.465, 0.295, 0.405]],
+  [0.462, [0.825, 0.445, 0.305]],
+  [0.495, [0.975, 0.705, 0.415]],
+  [0.512, [0.335, 0.245, 0.185]],
+  [0.64, [0.165, 0.155, 0.125]],
+  [1.0, [0.085, 0.085, 0.078]],
 ];
 
 const SKY_NIGHT = [
-  [0.0, [0.024, 0.043, 0.102]],
-  [0.28, [0.047, 0.078, 0.169]],
-  [0.45, [0.082, 0.125, 0.235]],
-  [0.492, [0.114, 0.161, 0.267]],
-  [0.508, [0.075, 0.098, 0.133]],
-  [0.56, [0.055, 0.075, 0.098]],
-  [0.72, [0.039, 0.055, 0.067]],
-  [1.0, [0.024, 0.035, 0.043]],
+  [0.0, [0.008, 0.015, 0.042]],
+  [0.24, [0.016, 0.030, 0.074]],
+  [0.42, [0.030, 0.052, 0.112]],
+  [0.492, [0.048, 0.078, 0.148]],
+  [0.510, [0.028, 0.040, 0.062]],
+  [0.60, [0.018, 0.026, 0.040]],
+  [0.76, [0.012, 0.018, 0.026]],
+  [1.0, [0.008, 0.012, 0.018]],
 ];
 
 /**
  * Creates the live WebGPU TSL (or WebGL2 fallback) animated pool water surface.
- * Depth-tested directly against the 3DGS pool coping & submerged loungers!
+ * Depth-tested directly against the 3DGS pool coping & submerged loungers.
  */
 function createAnimatedPoolWater(isNodeRenderer) {
   const geo = new THREE.PlaneGeometry(POOL_SIZE.width, POOL_SIZE.depth, 1, 1);
@@ -204,46 +217,48 @@ function createAnimatedPoolWater(isNodeRenderer) {
 
       // Subtle, soft organic caustic shimmer
       const causticRaw = float(1.0).sub(abs(w1.mul(0.45).add(w2.mul(0.42)).add(w3.mul(0.25))));
-      const caustic = pow(clamp(causticRaw, 0.0, 1.0), float(2.6));
+      const caustic = pow(clamp(causticRaw, 0.0, 1.0), float(2.8));
 
       // Soft perturbed water normal for Fresnel & crisp sun/moon micro-sparkle
-      const n = normalize(vec3(w1.mul(0.08).add(w3.mul(0.05)), float(1.0), w2.mul(0.08).add(w4.mul(0.05))));
+      const n = normalize(vec3(w1.mul(0.075).add(w3.mul(0.045)), float(1.0), w2.mul(0.075).add(w4.mul(0.045))));
       const viewDir = normalize(cameraPosition.sub(positionWorld));
       const ndotv = clamp(dot(n, viewDir), 0.0, 1.0);
-      const fresnel = pow(float(1.0).sub(ndotv), float(2.6));
+      const fresnel = pow(float(1.0).sub(ndotv), float(2.3));
 
       const halfVec = normalize(uSunDir.add(viewDir));
-      const spec = pow(max(dot(n, halfVec), float(0.0)), float(84.0));
+      const spec = pow(max(dot(n, halfVec), float(0.0)), float(72.0));
 
-      // Sky reflection color per time-of-day
+      // Sky reflection color per time-of-day (warm amber-coral at sunset, deep indigo-silver at night)
       const skyDay = vec3(0.56, 0.80, 0.94);
-      const skySet = vec3(0.98, 0.66, 0.39);
-      const skyNit = vec3(0.08, 0.22, 0.36);
+      const skySet = vec3(0.98, 0.56, 0.30);
+      const skyNit = vec3(0.05, 0.12, 0.24);
       const skyRefl = mix(mix(skyDay, skySet, uSunset), skyNit, uNight);
 
-      // Luminous underwater body (clear emerald-turquoise by day, soft backlit aquamarine LED by night)
+      // Luminous underwater body (clear emerald-turquoise by day, warm-deep dusk teal at sunset, backlit aquamarine at night)
       const bodyDay = vec3(0.16, 0.62, 0.68);
-      const bodySet = vec3(0.22, 0.48, 0.54);
-      const bodyNit = vec3(0.06, 0.56, 0.68);
+      const bodySet = vec3(0.16, 0.34, 0.40);
+      const bodyNit = vec3(0.03, 0.40, 0.52);
       const waterBody = mix(mix(bodyDay, bodySet, uSunset), bodyNit, uNight);
 
       const glintDay = vec3(1.0, 0.99, 0.94);
-      const glintSet = vec3(1.0, 0.80, 0.50);
-      const glintNit = vec3(0.58, 0.92, 1.0);
+      const glintSet = vec3(1.0, 0.78, 0.44);
+      const glintNit = vec3(0.48, 0.86, 0.96);
       const glintCol = mix(mix(glintDay, glintSet, uSunset), glintNit, uNight);
 
-      // Smooth radial LED illumination along basin interior so night water feels naturally lit
-      const edgeU = float(1.0).sub(abs(uv().x.sub(0.5)).mul(2.0));
-      const edgeV = float(1.0).sub(abs(uv().y.sub(0.5)).mul(2.0));
-      const basinGlow = clamp(edgeU.mul(edgeV).mul(1.6), 0.25, 1.0);
+      // Soft localized underwater LED pool glow centered gently along the 4 recessed wall lamps
+      const ledL = pow(clamp(float(1.0).sub(abs(uv().x.sub(0.24)).mul(2.4)), 0.0, 1.0), float(2.0));
+      const ledR = pow(clamp(float(1.0).sub(abs(uv().x.sub(0.76)).mul(2.4)), 0.0, 1.0), float(2.0));
+      const wallV = float(1.0).sub(abs(uv().y.sub(0.5)).mul(1.7));
+      const basinGlow = clamp(ledL.add(ledR).mul(clamp(wallV, 0.2, 1.0)), 0.15, 1.0);
 
-      const ledShimmer = caustic.mul(mix(float(0.10), float(0.19), uNight));
-      const baseMix = mix(waterBody, skyRefl, fresnel.mul(0.56));
+      const reflWeight = mix(float(0.54), float(0.74), uSunset);
+      const ledShimmer = caustic.mul(mix(float(0.09), float(0.18), uNight));
+      const baseMix = mix(waterBody, skyRefl, fresnel.mul(reflWeight));
       const finalRgb = baseMix
-        .add(vec3(0.16, 0.72, 0.82).mul(basinGlow.mul(uNight).mul(0.22)))
-        .add(vec3(0.32, 0.86, 0.94).mul(ledShimmer))
-        .add(glintCol.mul(spec.mul(mix(float(0.95), float(0.52), uNight))))
-        .add(vec3(0.04, 0.10, 0.12).mul(ripple.mul(0.26)));
+        .add(vec3(0.08, 0.52, 0.64).mul(basinGlow.mul(uNight).mul(0.24)))
+        .add(vec3(0.24, 0.78, 0.88).mul(ledShimmer))
+        .add(glintCol.mul(spec.mul(mix(float(0.92), float(0.42), uNight))))
+        .add(vec3(0.03, 0.08, 0.10).mul(ripple.mul(0.22)));
 
       return finalRgb;
     });
@@ -253,18 +268,17 @@ function createAnimatedPoolWater(isNodeRenderer) {
       const t = time.mul(uWaterAmp);
       const w1 = sin(p.x.mul(2.1).add(p.y.mul(0.8)).add(t.mul(1.25)));
       const w2 = cos(p.y.mul(2.9).sub(p.x.mul(0.65)).sub(t.mul(1.55)));
-      const caustic = pow(clamp(float(1.0).sub(abs(w1.mul(0.45).add(w2.mul(0.42)))), 0.0, 1.0), float(2.6));
+      const caustic = pow(clamp(float(1.0).sub(abs(w1.mul(0.45).add(w2.mul(0.42)))), 0.0, 1.0), float(2.8));
 
       const viewDir = normalize(cameraPosition.sub(positionWorld));
-      const fresnel = pow(float(1.0).sub(clamp(viewDir.y, 0.0, 1.0)), float(2.4));
+      const fresnel = pow(float(1.0).sub(clamp(viewDir.y, 0.0, 1.0)), float(2.2));
 
-      // Keep both day & night gently translucent so travertine steps & submerged loungers stay visible!
-      const edgeFadeX = smoothstep(0.0, 0.03, uv().x).mul(smoothstep(0.0, 0.03, float(1.0).sub(uv().x)));
-      const edgeFadeY = smoothstep(0.0, 0.04, uv().y).mul(smoothstep(0.0, 0.04, float(1.0).sub(uv().y)));
-      const baseAlpha = mix(float(0.22), float(0.36), uNight)
-        .add(fresnel.mul(0.26))
-        .add(caustic.mul(mix(float(0.08), float(0.12), uNight)));
-      return clamp(baseAlpha, 0.0, 0.68).mul(edgeFadeX).mul(edgeFadeY);
+      const edgeFadeX = smoothstep(0.0, 0.025, uv().x).mul(smoothstep(0.0, 0.025, float(1.0).sub(uv().x)));
+      const edgeFadeY = smoothstep(0.0, 0.035, uv().y).mul(smoothstep(0.0, 0.035, float(1.0).sub(uv().y)));
+      const baseAlpha = mix(mix(float(0.22), float(0.34), uSunset), float(0.32), uNight)
+        .add(fresnel.mul(mix(float(0.25), float(0.38), uSunset)))
+        .add(caustic.mul(mix(float(0.07), float(0.11), uNight)));
+      return clamp(baseAlpha, 0.0, 0.72).mul(edgeFadeX).mul(edgeFadeY);
     });
 
     const mat = new MeshBasicNodeMaterial({
@@ -296,7 +310,7 @@ function createAnimatedPoolWater(isNodeRenderer) {
     };
   }
 
-  // Classic WebGL2 fallback ShaderMaterial (identical visual look)
+  // Classic WebGL2 fallback ShaderMaterial (matched visual look)
   const uniforms = {
     uTime: { value: 0 },
     uNight: { value: 0 },
@@ -332,22 +346,24 @@ function createAnimatedPoolWater(isNodeRenderer) {
         float w2 = cos(p.y * 2.9 - p.x * 0.65 - uTime * 1.55 + sin(p.x * 2.6 + uTime * 0.95) * 0.8);
         float w3 = sin(p.x * 4.7 - p.y * 3.8 + uTime * 1.9);
         float w4 = cos(p.x * 3.3 + p.y * 5.1 - uTime * 1.35);
-        float caustic = pow(clamp(1.0 - abs(w1 * 0.45 + w2 * 0.42 + w3 * 0.25), 0.0, 1.0), 2.6);
-        vec3 n = normalize(vec3(w1 * 0.08 + w3 * 0.05, 1.0, w2 * 0.08 + w4 * 0.05));
+        float caustic = pow(clamp(1.0 - abs(w1 * 0.45 + w2 * 0.42 + w3 * 0.25), 0.0, 1.0), 2.8);
+        vec3 n = normalize(vec3(w1 * 0.075 + w3 * 0.045, 1.0, w2 * 0.075 + w4 * 0.045));
         vec3 v = normalize(cameraPosition - vWorldPos);
-        float fresnel = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6);
-        float spec = pow(max(dot(n, normalize(uSunDir + v)), 0.0), 84.0);
-        vec3 skyRefl = mix(mix(vec3(0.56,0.80,0.94), vec3(0.98,0.66,0.39), uSunset), vec3(0.08,0.22,0.36), uNight);
-        vec3 body = mix(mix(vec3(0.16,0.62,0.68), vec3(0.22,0.48,0.54), uSunset), vec3(0.06,0.56,0.68), uNight);
-        vec3 glint = mix(mix(vec3(1.0,0.99,0.94), vec3(1.0,0.80,0.50), uSunset), vec3(0.58,0.92,1.0), uNight);
-        float basinGlow = clamp((1.0 - abs(vUv.x - 0.5) * 2.0) * (1.0 - abs(vUv.y - 0.5) * 2.0) * 1.6, 0.25, 1.0);
-        vec3 col = mix(body, skyRefl, fresnel * 0.56)
-          + vec3(0.16,0.72,0.82) * basinGlow * uNight * 0.22
-          + vec3(0.32,0.86,0.94) * caustic * mix(0.10, 0.19, uNight)
-          + glint * spec * mix(0.95, 0.52, uNight);
-        float ex = smoothstep(0.0, 0.03, vUv.x) * smoothstep(0.0, 0.03, 1.0 - vUv.x);
-        float ey = smoothstep(0.0, 0.04, vUv.y) * smoothstep(0.0, 0.04, 1.0 - vUv.y);
-        float a = clamp(mix(0.22, 0.36, uNight) + fresnel * 0.26 + caustic * mix(0.08, 0.12, uNight), 0.0, 0.68) * ex * ey;
+        float fresnel = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.3);
+        float spec = pow(max(dot(n, normalize(uSunDir + v)), 0.0), 72.0);
+        vec3 skyRefl = mix(mix(vec3(0.56,0.80,0.94), vec3(0.98,0.56,0.30), uSunset), vec3(0.05,0.12,0.24), uNight);
+        vec3 body = mix(mix(vec3(0.16,0.62,0.68), vec3(0.16,0.34,0.40), uSunset), vec3(0.03,0.40,0.52), uNight);
+        vec3 glint = mix(mix(vec3(1.0,0.99,0.94), vec3(1.0,0.78,0.44), uSunset), vec3(0.48,0.86,0.96), uNight);
+        float ledL = pow(clamp(1.0 - abs(vUv.x - 0.24) * 2.4, 0.0, 1.0), 2.0);
+        float ledR = pow(clamp(1.0 - abs(vUv.x - 0.76) * 2.4, 0.0, 1.0), 2.0);
+        float basinGlow = clamp((ledL + ledR) * clamp(1.0 - abs(vUv.y - 0.5) * 1.7, 0.2, 1.0), 0.15, 1.0);
+        vec3 col = mix(body, skyRefl, fresnel * mix(0.54, 0.74, uSunset))
+          + vec3(0.08,0.52,0.64) * basinGlow * uNight * 0.24
+          + vec3(0.24,0.78,0.88) * caustic * mix(0.09, 0.18, uNight)
+          + glint * spec * mix(0.92, 0.42, uNight);
+        float ex = smoothstep(0.0, 0.025, vUv.x) * smoothstep(0.0, 0.025, 1.0 - vUv.x);
+        float ey = smoothstep(0.0, 0.035, vUv.y) * smoothstep(0.0, 0.035, 1.0 - vUv.y);
+        float a = clamp(mix(mix(0.22, 0.34, uSunset), 0.32, uNight) + fresnel * mix(0.25, 0.38, uSunset) + caustic * mix(0.07, 0.11, uNight), 0.0, 0.72) * ex * ey;
         gl_FragColor = vec4(col, a);
       }
     `,
@@ -372,7 +388,7 @@ function createAnimatedPoolWater(isNodeRenderer) {
 }
 
 /**
- * Soft glowing particle sprite texture (works identically on WebGPU & WebGL2 without custom shaders).
+ * Crisp pinpoint glow sprite texture (sharp hot core + smooth exponential falloff, no fuzzy flat disc).
  */
 function createGlowDotTexture() {
   const c = document.createElement("canvas");
@@ -381,9 +397,10 @@ function createGlowDotTexture() {
   const ctx = c.getContext("2d");
   const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0.0, "rgba(255,255,255,1)");
-  g.addColorStop(0.28, "rgba(255,244,210,0.85)");
-  g.addColorStop(0.62, "rgba(255,214,135,0.24)");
-  g.addColorStop(1.0, "rgba(255,214,135,0)");
+  g.addColorStop(0.14, "rgba(255,244,218,0.88)");
+  g.addColorStop(0.42, "rgba(255,204,132,0.22)");
+  g.addColorStop(0.75, "rgba(255,180,96,0.04)");
+  g.addColorStop(1.0, "rgba(255,180,96,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
   const tex = new THREE.CanvasTexture(c);
@@ -392,28 +409,40 @@ function createGlowDotTexture() {
 }
 
 /**
- * Creates a starry night sky dome layer + drifting olive-grove breeze motes / Puglian fireflies.
+ * Creates a crisp starry night sky dome + delicate olive-grove fireflies + tight candle/bulb cores.
  */
 function createStarsAndFireflies() {
   const dotTex = createGlowDotTexture();
 
-  // 1. Starfield dome (fades in smoothly during twilight -> night)
-  const starCount = 480;
+  // 1. Crisp starfield dome (varied subtle brightness, high-elevation Mediterranean night sky)
+  const starCount = 520;
   const starPos = new Float32Array(starCount * 3);
+  const starCol = new Float32Array(starCount * 3);
+  let seed = 4219;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
   for (let i = 0; i < starCount; i++) {
-    const theta = Math.random() * Math.PI * 2;
-    const elev = 0.08 + Math.pow(Math.random(), 0.72) * (Math.PI * 0.45);
+    const theta = rand() * Math.PI * 2;
+    const elev = 0.06 + Math.pow(rand(), 0.78) * (Math.PI * 0.44);
     const r = 1850;
     starPos[i * 3] = Math.cos(elev) * Math.cos(theta) * r;
     starPos[i * 3 + 1] = Math.sin(elev) * r;
     starPos[i * 3 + 2] = Math.cos(elev) * Math.sin(theta) * r;
+    const mag = 0.35 + Math.pow(rand(), 2.2) * 0.65;
+    const warm = rand() > 0.72;
+    starCol[i * 3] = mag * (warm ? 1.0 : 0.84);
+    starCol[i * 3 + 1] = mag * (warm ? 0.92 : 0.91);
+    starCol[i * 3 + 2] = mag * (warm ? 0.78 : 1.0);
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+  starGeo.setAttribute("color", new THREE.BufferAttribute(starCol, 3));
   const starMat = new THREE.PointsMaterial({
     map: dotTex,
-    color: new THREE.Color(0xdbe8ff),
-    size: 16,
+    vertexColors: true,
+    size: 8.5,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0,
@@ -425,48 +454,42 @@ function createStarsAndFireflies() {
   stars.renderOrder = -95;
   stars.frustumCulled = false;
 
-  // 2. Living garden breeze motes & Puglian olive-grove fireflies (80 particles drifting around garden & pool)
-  const moteCount = 80;
+  // 2. Delicate Puglian olive-grove fireflies (small, subtle, natural — kept over garden & olives)
+  const moteCount = 38;
   const moteBase = new Float32Array(moteCount * 3);
   const motePhase = new Float32Array(moteCount * 3);
   const motePos = new Float32Array(moteCount * 3);
   for (let i = 0; i < moteCount; i++) {
-    // Cluster around olive grove, lavender garden, pool deck & east facade
-    const zone = i % 3;
+    const zone = i % 2;
     let x, y, z;
     if (zone === 0) {
-      // Pool & lavender garden south/east
-      x = -12 + Math.random() * 28;
-      y = -1.8 + Math.random() * 4.2;
-      z = 12 + Math.random() * 20;
-    } else if (zone === 1) {
-      // East olive grove & stone court
-      x = 4 + Math.random() * 24;
-      y = 0.4 + Math.random() * 4.8;
-      z = -24 + Math.random() * 34;
+      // Lavender garden & south olive edge
+      x = -12 + rand() * 26;
+      y = -1.2 + rand() * 2.4;
+      z = 14 + rand() * 18;
     } else {
-      // Near trulli terrace & veranda
-      x = -10 + Math.random() * 18;
-      y = 0.6 + Math.random() * 4.0;
-      z = -20 + Math.random() * 28;
+      // East olive grove
+      x = 6 + rand() * 22;
+      y = 0.2 + rand() * 2.8;
+      z = -20 + rand() * 28;
     }
     moteBase[i * 3] = motePos[i * 3] = x;
     moteBase[i * 3 + 1] = motePos[i * 3 + 1] = y;
     moteBase[i * 3 + 2] = motePos[i * 3 + 2] = z;
-    motePhase[i * 3] = Math.random() * Math.PI * 2;
-    motePhase[i * 3 + 1] = 0.45 + Math.random() * 0.75;
-    motePhase[i * 3 + 2] = 0.35 + Math.random() * 0.9;
+    motePhase[i * 3] = rand() * Math.PI * 2;
+    motePhase[i * 3 + 1] = 0.4 + rand() * 0.6;
+    motePhase[i * 3 + 2] = 0.3 + rand() * 0.7;
   }
   const moteGeo = new THREE.BufferGeometry();
   const moteAttr = new THREE.BufferAttribute(motePos, 3);
   moteGeo.setAttribute("position", moteAttr);
   const moteMat = new THREE.PointsMaterial({
     map: dotTex,
-    color: new THREE.Color(0xffdfa0),
-    size: 0.42,
+    color: new THREE.Color(0xffe09c),
+    size: 0.18,
     sizeAttenuation: true,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     toneMapped: false,
@@ -475,36 +498,24 @@ function createStarsAndFireflies() {
   motes.renderOrder = 22;
   motes.frustumCulled = false;
 
-  // 3. Soft architectural lantern glow halos (pool LEDs + veranda pendants tucked under arches + pool lanterns)
+  // 3. Tight, realistic warm 2700K candle/bulb cores placed strictly inside real lanterns & pendants
+  // (No bulky floating cyan pool blobs — the TSL water & tight pool SDF handle underwater light cleanly!)
   const haloPositions = [
-    // 4 underwater pool LEDs
-    { pos: [-3.6, -2.42, 21.45], kind: "pool" },
-    { pos: [3.8, -2.42, 21.45], kind: "pool" },
-    { pos: [-3.6, -2.42, 27.5], kind: "pool" },
-    { pos: [3.8, -2.42, 27.5], kind: "pool" },
-    // Veranda rattan pendants (tucked cleanly under the stone arch) & pool lanterns
-    { pos: [1.58, 1.12, 5.6], kind: "warm" },
-    { pos: [6.75, -1.95, 21.0], kind: "warm" },
-    { pos: [6.85, -1.95, 27.85], kind: "warm" },
-    { pos: [-6.35, -1.95, 21.15], kind: "warm" },
-    { pos: [-6.35, -1.95, 27.8], kind: "warm" },
-    { pos: [4.2, 1.55, -14.3], kind: "warm" },
+    // Two rattan pendant bulbs under East veranda dining vault
+    { pos: [1.58, 1.85, 4.94], scale: 0.46 },
+    { pos: [1.58, 1.85, 3.82], scale: 0.46 },
+    // Veranda SW & SE floor lanterns
+    { pos: [-5.10, -0.22, 10.42], scale: 0.34 },
+    { pos: [3.25, -0.22, 10.46], scale: 0.34 },
+    // Pool coping bronze lanterns (NE, SE, NW, SW)
+    { pos: [6.75, -2.05, 21.05], scale: 0.36 },
+    { pos: [6.85, -2.05, 27.85], scale: 0.36 },
+    { pos: [-6.35, -2.05, 21.15], scale: 0.36 },
+    { pos: [-6.35, -2.05, 27.80], scale: 0.36 },
   ];
-  const warmHalos = [];
-  const poolHalos = [];
   const warmMat = new THREE.SpriteMaterial({
     map: dotTex,
-    color: new THREE.Color(0xffb968),
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    depthTest: true,
-    blending: THREE.AdditiveBlending,
-    toneMapped: false,
-  });
-  const poolHaloMat = new THREE.SpriteMaterial({
-    map: dotTex,
-    color: new THREE.Color(0x3be8ff),
+    color: new THREE.Color(0xffc97a),
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -514,13 +525,11 @@ function createStarsAndFireflies() {
   });
   const haloGroup = new THREE.Group();
   for (const h of haloPositions) {
-    const sp = new THREE.Sprite(h.kind === "pool" ? poolHaloMat : warmMat);
+    const sp = new THREE.Sprite(warmMat);
     sp.position.set(h.pos[0], h.pos[1], h.pos[2]);
-    sp.scale.setScalar(h.kind === "pool" ? 1.85 : 1.15);
+    sp.scale.setScalar(h.scale);
     sp.renderOrder = 20;
     haloGroup.add(sp);
-    if (h.kind === "pool") poolHalos.push(sp);
-    else warmHalos.push(sp);
   }
 
   return {
@@ -530,38 +539,31 @@ function createStarsAndFireflies() {
     moteMat,
     haloGroup,
     warmMat,
-    poolHaloMat,
     update(elapsed, night, sunset, liveMotion) {
-      const duskFactor = Math.max(night, sunset * 0.55);
-      starMat.opacity = Math.max(0, (night - 0.15) / 0.85) * (0.78 + 0.16 * Math.sin(elapsed * 1.4));
+      const duskFactor = Math.max(night, sunset * 0.45);
+      starMat.opacity = Math.max(0, (night - 0.12) / 0.88) * (0.78 + 0.10 * Math.sin(elapsed * 1.1));
       stars.visible = starMat.opacity > 0.01;
 
-      // Drift breeze motes / Puglian fireflies organically
-      if (liveMotion) {
+      if (liveMotion && duskFactor > 0.05) {
         for (let i = 0; i < moteCount; i++) {
           const ph = motePhase[i * 3];
           const spd = motePhase[i * 3 + 1];
           const amp = motePhase[i * 3 + 2];
-          motePos[i * 3] = moteBase[i * 3] + Math.sin(elapsed * spd * 0.55 + ph) * amp * 1.4;
-          motePos[i * 3 + 1] = moteBase[i * 3 + 1] + Math.sin(elapsed * spd * 0.9 + ph * 1.7) * 0.45;
-          motePos[i * 3 + 2] = moteBase[i * 3 + 2] + Math.cos(elapsed * spd * 0.48 + ph * 0.8) * amp * 1.3;
+          motePos[i * 3] = moteBase[i * 3] + Math.sin(elapsed * spd * 0.45 + ph) * amp * 1.1;
+          motePos[i * 3 + 1] = moteBase[i * 3 + 1] + Math.sin(elapsed * spd * 0.75 + ph * 1.7) * 0.32;
+          motePos[i * 3 + 2] = moteBase[i * 3 + 2] + Math.cos(elapsed * spd * 0.42 + ph * 0.8) * amp * 1.0;
         }
         moteAttr.needsUpdate = true;
       }
 
-      // Day: subtle sunlit pollen; Sunset/Night: warm glowing fireflies!
-      moteMat.opacity = lerp(0.14, 0.78, duskFactor) * (0.85 + 0.15 * Math.sin(elapsed * 2.6));
-      moteMat.size = lerp(0.28, 0.52, duskFactor);
-      moteMat.color.setRGB(
-        lerp(1.0, 1.0, duskFactor),
-        lerp(0.95, 0.80, duskFactor),
-        lerp(0.78, 0.36, duskFactor),
-      );
+      // Subtle fireflies visible mainly from late dusk into night
+      moteMat.opacity = Math.max(0, night * 0.42 + sunset * 0.10) * (0.82 + 0.18 * Math.sin(elapsed * 2.1));
+      moteMat.size = lerp(0.14, 0.21, night);
+      motes.visible = moteMat.opacity > 0.015;
 
-      // Subtle warm glow on pool LEDs & garden lanterns from dusk to night
-      const lightStrength = Math.max(sunset * 0.42, night);
-      warmMat.opacity = lightStrength * (0.40 + 0.04 * Math.sin(elapsed * 3.1));
-      poolHaloMat.opacity = lightStrength * (0.36 + 0.05 * Math.sin(elapsed * 2.1));
+      // Crisp warm candle/bulb cores
+      const lightStrength = Math.max(sunset * 0.35, night);
+      warmMat.opacity = lightStrength * (0.34 + 0.03 * Math.sin(elapsed * 2.8));
       haloGroup.visible = lightStrength > 0.02;
     },
     dispose() {
@@ -570,7 +572,6 @@ function createStarsAndFireflies() {
       moteGeo.dispose();
       moteMat.dispose();
       warmMat.dispose();
-      poolHaloMat.dispose();
       dotTex.dispose();
     },
   };
@@ -579,10 +580,10 @@ function createStarsAndFireflies() {
 /**
  * VillaAtmosphereEngine:
  * - Real-time Day (0.0) <-> Golden Hour Sunset (0.5) <-> Illuminated Night (1.0)
- * - Volumetric 3DGS SplatEditSdf lighting on all 1.70M RAD splats (pool, veranda, portal, windows, olives)
- * - Dynamic Mediterranean sky dome + twinkling starfield
- * - Live WebGPU TSL animated swimming pool water (ripples, caustics, Fresnel reflections, underwater LED glow)
- * - Living olive-grove breeze motes & Puglian fireflies
+ * - Physically-based MULTIPLY_RGBA volumetric 3DGS relighting (preserves shadows & stone texture)
+ * - 2D Equirectangular dynamic Mediterranean sky dome with directional sunset sun bloom & starry night
+ * - Live WebGPU TSL animated swimming pool water (golden sunset reflections + nocturnal LED glow)
+ * - Delicate olive-grove fireflies & tight architectural lantern cores
  */
 export class VillaAtmosphereEngine {
   constructor(scene, renderer, horizonDome, { onChange } = {}) {
@@ -598,15 +599,17 @@ export class VillaAtmosphereEngine {
     this._lastSkyT = -1;
     this._sunDir = new THREE.Vector3(-0.55, 0.62, -0.55).normalize();
 
-    // Dynamic sky canvas for horizonDome
+    // 2D Equirectangular dynamic sky canvas for directional sunset glow + subtle twilight clouds
     this._skyCanvas = document.createElement("canvas");
-    this._skyCanvas.width = 16;
-    this._skyCanvas.height = 512;
+    this._skyCanvas.width = 512;
+    this._skyCanvas.height = 256;
     this._skyCtx = this._skyCanvas.getContext("2d");
     this._skyTex = new THREE.CanvasTexture(this._skyCanvas);
     this._skyTex.colorSpace = renderer?.isWebGPURenderer
       ? THREE.NoColorSpace
       : THREE.SRGBColorSpace;
+    this._skyTex.wrapS = THREE.RepeatWrapping;
+    this._skyTex.wrapT = THREE.ClampToEdgeWrapping;
     this._skyTex.magFilter = THREE.LinearFilter;
     this._skyTex.minFilter = THREE.LinearFilter;
     if (this.horizonDome?.material) {
@@ -627,31 +630,67 @@ export class VillaAtmosphereEngine {
     this.ambientEdit.add(this.ambientSdf);
     this.scene.add(this.ambientEdit);
 
-    // 2. Volumetric 3D architectural night lights (ADD_RGBA with smooth radial falloff)
-    this.nightLightsEdit = new SplatEdit({
-      name: "VillaArchitecturalLights",
-      rgbaBlendMode: SplatEditRgbaBlendMode.ADD_RGBA,
-      softEdge: 3.4,
-      sdfSmooth: 1.1,
+    // 2. Physically-based MULTIPLICATIVE 2700K architectural light volumes (tight softEdge = 1.45m)
+    this.warmLightsEdit = new SplatEdit({
+      name: "VillaArchitecturalWarmLights",
+      rgbaBlendMode: SplatEditRgbaBlendMode.MULTIPLY_RGBA,
+      softEdge: 1.45,
+      sdfSmooth: 0.55,
     });
-    this.lightEntries = [];
-    for (const def of ARCHITECTURAL_LIGHTS) {
+    this.warmLightEntries = [];
+    for (const def of WARM_ARCHITECTURAL_LIGHTS) {
       const sdf = new SplatEditSdf({
         type: def.type,
         radius: def.radius,
-        color: { r: 0, g: 0, b: 0 },
+        color: { r: 1, g: 1, b: 1 },
       });
       sdf.position.set(def.pos[0], def.pos[1], def.pos[2]);
       if (def.scale) {
         sdf.scale.set(def.scale[0], def.scale[1], def.scale[2]);
       }
-      this.nightLightsEdit.add(sdf);
-      this.lightEntries.push({ def, sdf });
+      this.warmLightsEdit.add(sdf);
+      this.warmLightEntries.push({ def, sdf });
     }
-    this.nightLightsEdit.visible = false;
-    this.scene.add(this.nightLightsEdit);
+    this.warmLightsEdit.visible = false;
+    this.scene.add(this.warmLightsEdit);
 
-    // 3. Living exterior group (TSL Pool Water + Stars + Breeze/Fireflies + Lantern Halos)
+    // 3. Tight underwater pool basin multiplicative luminance (zero bleed onto lawn or olive trees!)
+    this.poolGlowEdit = new SplatEdit({
+      name: "VillaPoolUnderwaterMultiply",
+      rgbaBlendMode: SplatEditRgbaBlendMode.MULTIPLY_RGBA,
+      softEdge: 0.48,
+      sdfSmooth: 0.15,
+    });
+    this.poolGlowSdf = new SplatEditSdf({
+      type: SplatEditSdfType.BOX,
+      radius: 0.15,
+      color: { r: 1, g: 1, b: 1 },
+    });
+    this.poolGlowSdf.position.set(0.135, -2.88, 24.475);
+    this.poolGlowSdf.scale.set(5.95, 0.72, 3.08);
+    this.poolGlowEdit.add(this.poolGlowSdf);
+    this.poolGlowEdit.visible = false;
+    this.scene.add(this.poolGlowEdit);
+
+    // 4. Tiny inner-basin emissive underwater LED fill (strictly inside water walls, softEdge 0.30m)
+    this.poolEmissiveEdit = new SplatEdit({
+      name: "VillaPoolUnderwaterEmissive",
+      rgbaBlendMode: SplatEditRgbaBlendMode.ADD_RGBA,
+      softEdge: 0.30,
+      sdfSmooth: 0.1,
+    });
+    this.poolEmissiveSdf = new SplatEditSdf({
+      type: SplatEditSdfType.BOX,
+      radius: 0.12,
+      color: { r: 0, g: 0, b: 0 },
+    });
+    this.poolEmissiveSdf.position.set(0.135, -2.86, 24.475);
+    this.poolEmissiveSdf.scale.set(5.65, 0.50, 2.85);
+    this.poolEmissiveEdit.add(this.poolEmissiveSdf);
+    this.poolEmissiveEdit.visible = false;
+    this.scene.add(this.poolEmissiveEdit);
+
+    // 5. Living exterior group (TSL Pool Water + Stars + Delicate Fireflies + Tight Lantern Cores)
     this.fxGroup = new THREE.Group();
     this.fxGroup.name = "VillaLivingAtmosphereFX";
     this.water = createAnimatedPoolWater(Boolean(renderer?.isWebGPURenderer));
@@ -671,7 +710,10 @@ export class VillaAtmosphereEngine {
     this.exteriorVisible = next;
     this.fxGroup.visible = next;
     this.ambientEdit.visible = next && this.timeOfDay > 0.004;
-    this.nightLightsEdit.visible = next && this.timeOfDay > 0.12;
+    const hasLights = next && this.timeOfDay > 0.14;
+    this.warmLightsEdit.visible = hasLights;
+    this.poolGlowEdit.visible = hasLights;
+    this.poolEmissiveEdit.visible = next && this.timeOfDay > 0.42;
   }
 
   setLiveMotion(enabled) {
@@ -690,7 +732,6 @@ export class VillaAtmosphereEngine {
   }
 
   getClockLabel(t = this.targetTimeOfDay) {
-    // 0.0 -> 13:00 (Giorno), 0.5 -> 18:45 (Tramonto), 1.0 -> 22:30 (Notte)
     const minutes =
       t <= 0.5
         ? Math.round(lerp(13 * 60, 18 * 60 + 45, t * 2))
@@ -701,28 +742,31 @@ export class VillaAtmosphereEngine {
     return { phase, clock: `${hh}:${mm}` };
   }
 
-  /** Computes clean RGB mood multipliers for 360° Cycles interiors & Dollhouse lighting. */
+  /** Computes calibrated RGB mood multipliers for 3DGS exterior, 360° interiors & Dollhouse. */
   getLightingState(t = this.timeOfDay) {
     const sunset = Math.max(0, 1 - Math.abs(t - 0.5) * 2.0);
     const night = Math.max(0, (t - 0.5) * 2.0);
     const day = Math.max(0, 1 - t * 2.0);
 
-    // Exterior ambient multiplier on 3DGS splats
+    // Exterior ambient multiplier on 3DGS splats:
+    // - Day (0.0): untouched [1, 1, 1]
+    // - Sunset (0.5): rich, non-clipping Golden Hour [0.91, 0.72, 0.54] (deep shadows, warm stone, no clipped peach)
+    // - Night (1.0): genuine velvety Mediterranean twilight-night [0.105, 0.145, 0.245] so architectural lights POP!
     let extMul;
     if (t <= 0.5) {
-      const k = t * 2.0;
-      extMul = lerpRGB([1.0, 1.0, 1.0], [1.14, 0.86, 0.64], k);
+      const k = Math.pow(t * 2.0, 1.08);
+      extMul = lerpRGB([1.0, 1.0, 1.0], [0.91, 0.72, 0.54], k);
     } else {
-      const k = (t - 0.5) * 2.0;
-      extMul = lerpRGB([1.14, 0.86, 0.64], [0.24, 0.31, 0.48], k);
+      const k = Math.pow((t - 0.5) * 2.0, 1.12);
+      extMul = lerpRGB([0.91, 0.72, 0.54], [0.105, 0.145, 0.245], k);
     }
 
-    // Interior 360° subtle warm mood shift (keeps rooms readable & inviting at night!)
+    // Interior 360° warm evening grade (cozy warm dusk & intimate evening without muddy cast)
     let intTint;
     if (t <= 0.5) {
-      intTint = lerpRGB([1.0, 1.0, 1.0], [1.04, 0.92, 0.78], t * 2.0);
+      intTint = lerpRGB([1.0, 1.0, 1.0], [1.01, 0.92, 0.80], t * 2.0);
     } else {
-      intTint = lerpRGB([1.04, 0.92, 0.78], [0.76, 0.65, 0.54], (t - 0.5) * 2.0);
+      intTint = lerpRGB([1.01, 0.92, 0.80], [0.74, 0.66, 0.58], (t - 0.5) * 2.0);
     }
 
     return { t, day, sunset, night, extMul, intTint };
@@ -732,54 +776,154 @@ export class VillaAtmosphereEngine {
     if (Math.abs(t - this._lastSkyT) < 0.008) return;
     this._lastSkyT = t;
     const ctx = this._skyCtx;
-    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    const W = this._skyCanvas.width;
+    const H = this._skyCanvas.height;
+
     const fromStops = t <= 0.5 ? SKY_DAY : SKY_SUNSET;
     const toStops = t <= 0.5 ? SKY_SUNSET : SKY_NIGHT;
     const k = t <= 0.5 ? t * 2.0 : (t - 0.5) * 2.0;
+
+    // 1. Vertical base atmospheric gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
     for (let i = 0; i < fromStops.length; i++) {
       const pos = fromStops[i][0];
       const col = lerpRGB(fromStops[i][1], toStops[i][1], k);
-      grad.addColorStop(pos, rgbToHex(col));
+      grad.addColorStop(pos, rgbToCss(col));
     }
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 16, 512);
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Directional Sunset Golden Sun Glow (West-SW horizon, tiled seamlessly across u=0/1 wrap!)
+    const sunset = Math.max(0, 1 - Math.abs(t - 0.5) * 2.0);
+    if (sunset > 0.02) {
+      const sunX = W * 0.27;
+      const sunY = H * 0.478;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H * 0.506);
+      ctx.clip();
+      for (const offset of [-W, 0, W]) {
+        const sx = sunX + offset;
+        const wideGlow = ctx.createRadialGradient(sx, sunY, 4, sx, sunY, W * 0.32);
+        wideGlow.addColorStop(0.0, rgbToCss([1.0, 0.86, 0.58], 0.80 * sunset));
+        wideGlow.addColorStop(0.24, rgbToCss([0.99, 0.62, 0.34], 0.52 * sunset));
+        wideGlow.addColorStop(0.58, rgbToCss([0.82, 0.36, 0.28], 0.20 * sunset));
+        wideGlow.addColorStop(1.0, rgbToCss([0.22, 0.16, 0.32], 0));
+        ctx.fillStyle = wideGlow;
+        ctx.fillRect(0, 0, W, H * 0.506);
+      }
+
+      // Subtle backlit evening horizon cloud bands (wrapped seamlessly)
+      const bandSpecs = [
+        [sunX - 38, H * 0.43, 110, 8, 0.17],
+        [sunX + 46, H * 0.40, 95, 7, 0.13],
+        [sunX - 8, H * 0.36, 130, 9, 0.10],
+        [W * 0.72, H * 0.42, 120, 7, 0.08],
+      ];
+      for (const [cx, cy, rx, ry, alpha] of bandSpecs) {
+        for (const offset of [-W, 0, W]) {
+          const x = cx + offset;
+          if (x + rx < 0 || x - rx > W) continue;
+          const cg = ctx.createRadialGradient(x, cy, 1, x, cy, rx);
+          cg.addColorStop(0, rgbToCss([1.0, 0.74, 0.48], alpha * sunset));
+          cg.addColorStop(1, rgbToCss([0.65, 0.32, 0.36], 0));
+          ctx.save();
+          ctx.translate(x, cy);
+          ctx.scale(1, ry / rx);
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.arc(0, 0, rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 3. Subtle cool silver moonlight atmospheric halo at Night (wrapped seamlessly)
+    const night = Math.max(0, (t - 0.5) * 2.0);
+    if (night > 0.05) {
+      const moonX = W * 0.74;
+      const moonY = H * 0.26;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H * 0.502);
+      ctx.clip();
+      for (const offset of [-W, 0, W]) {
+        const mx = moonX + offset;
+        const moonGlow = ctx.createRadialGradient(mx, moonY, 2, mx, moonY, W * 0.20);
+        moonGlow.addColorStop(0.0, rgbToCss([0.55, 0.72, 0.96], 0.22 * night));
+        moonGlow.addColorStop(0.35, rgbToCss([0.24, 0.38, 0.64], 0.10 * night));
+        moonGlow.addColorStop(1.0, rgbToCss([0.04, 0.08, 0.18], 0));
+        ctx.fillStyle = moonGlow;
+        ctx.fillRect(0, 0, W, H * 0.502);
+      }
+      ctx.restore();
+    }
+
     this._skyTex.needsUpdate = true;
   }
 
   _applyAtmosphere(t, elapsed) {
     const { sunset, night, extMul } = this.getLightingState(t);
 
-    // 1. Update global splat multiplier (off when pure midday so zero overhead on Day!)
+    // 1. Global splat atmospheric multiplier
     this.ambientEdit.visible = this.exteriorVisible && t > 0.004;
     this.ambientSdf.color.r = extMul[0];
     this.ambientSdf.color.g = extMul[1];
     this.ambientSdf.color.b = extMul[2];
 
-    // 2. Update volumetric 3D night/sunset architectural light pools on the splats
-    const lightPower = t <= 0.5 ? Math.pow(t * 2.0, 1.6) * 0.45 : lerp(0.45, 1.0, (t - 0.5) * 2.0);
-    this.nightLightsEdit.visible = this.exteriorVisible && lightPower > 0.02;
-    if (this.nightLightsEdit.visible) {
-      // Subtle gentle candlelight/water shimmer modulation
-      const shimmer = this.liveMotion ? 1.0 + 0.03 * Math.sin(elapsed * 2.4) : 1.0;
-      for (const { def, sdf } of this.lightEntries) {
-        const gain = def.id === "pool_basin" ? lightPower * shimmer : lightPower;
-        sdf.color.r = def.nightColor[0] * gain;
-        sdf.color.g = def.nightColor[1] * gain;
-        sdf.color.b = def.nightColor[2] * gain;
+    // 2. Physically-based MULTIPLICATIVE 2700K architectural light pools
+    // Smoothly ramps from neutral [1,1,1] (Day) -> warm amber glow (Sunset) -> luminous 2700K candlelight (Night)
+    const warmActive = this.exteriorVisible && t > 0.14;
+    this.warmLightsEdit.visible = warmActive;
+    if (warmActive) {
+      const flicker = this.liveMotion ? 1.0 + 0.022 * Math.sin(elapsed * 2.6) : 1.0;
+      const sunsetRamp = t <= 0.5 ? Math.pow(Math.max(0, (t - 0.14) / 0.36), 1.4) : 1.0 - (t - 0.5) * 2.0;
+      const nightRamp = Math.pow(night, 0.85);
+      for (const { def, sdf } of this.warmLightEntries) {
+        // Target multiplicative gains relative to [1, 1, 1]
+        // Sunset: warm accent [1 + 0.52*s, 1 + 0.22*s, 1 - 0.12*s]
+        // Night:  warm 2700K restore [1 + 6.9*s, 1 + 3.6*s, 1 + 0.82*s] over dark [0.105, 0.145, 0.245]
+        const sSet = def.sunsetStrength * sunsetRamp;
+        const sNit = def.strength * nightRamp * flicker;
+        sdf.color.r = 1.0 + 0.52 * sSet + 6.90 * sNit;
+        sdf.color.g = 1.0 + 0.22 * sSet + 3.65 * sNit;
+        sdf.color.b = Math.max(0.75, 1.0 - 0.12 * sSet + 0.82 * sNit);
       }
     }
 
-    // 3. Dynamic sky dome + sun direction vector
+    // 3. Tight underwater pool basin luminance (MULTIPLY + subtle inner-basin ADD)
+    this.poolGlowEdit.visible = warmActive;
+    if (warmActive) {
+      const shimmer = this.liveMotion ? 1.0 + 0.03 * Math.sin(elapsed * 2.2) : 1.0;
+      const setK = t <= 0.5 ? Math.pow(Math.max(0, (t - 0.14) / 0.36), 1.4) : 1.0 - night;
+      const nitK = Math.pow(night, 0.85) * shimmer;
+      this.poolGlowSdf.color.r = 1.0 + 0.08 * setK - 0.15 * nitK;
+      this.poolGlowSdf.color.g = 1.0 + 0.24 * setK + 3.45 * nitK;
+      this.poolGlowSdf.color.b = 1.0 + 0.26 * setK + 3.75 * nitK;
+    }
+
+    const poolAddActive = this.exteriorVisible && t > 0.42;
+    this.poolEmissiveEdit.visible = poolAddActive;
+    if (poolAddActive) {
+      const addK = Math.pow(Math.max(0, (t - 0.42) / 0.58), 1.3);
+      this.poolEmissiveSdf.color.r = 0.008 * addK;
+      this.poolEmissiveSdf.color.g = 0.068 * addK;
+      this.poolEmissiveSdf.color.b = 0.088 * addK;
+    }
+
+    // 4. Dynamic 2D equirectangular sky dome + sun direction vector
     this._redrawSkyDome(t);
-    const elev = lerp(0.75, 0.14, Math.min(1, t * 1.4));
-    const azim = lerp(-2.3, -1.25, t);
+    const elev = lerp(0.76, 0.11, Math.min(1, t * 1.45));
+    const azim = lerp(-2.35, -1.35, t);
     this._sunDir.set(
       Math.cos(elev) * Math.cos(azim),
       Math.sin(elev),
       Math.cos(elev) * Math.sin(azim),
     ).normalize();
 
-    // 4. Update animated WebGPU TSL pool water & stars/fireflies
+    // 5. Update animated WebGPU TSL pool water & stars/fireflies/lantern cores
     this.water.update({
       elapsed,
       night,
@@ -817,7 +961,13 @@ export class VillaAtmosphereEngine {
   }
 
   dispose() {
-    this.scene.remove(this.ambientEdit, this.nightLightsEdit, this.fxGroup);
+    this.scene.remove(
+      this.ambientEdit,
+      this.warmLightsEdit,
+      this.poolGlowEdit,
+      this.poolEmissiveEdit,
+      this.fxGroup,
+    );
     this.water.dispose();
     this.particles.dispose();
     this._skyTex.dispose();

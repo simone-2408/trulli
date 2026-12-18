@@ -28,6 +28,8 @@ const ROOM_LIGHT_DEFS = [
   { pos: [-2.5, 2.0, -11.1], color: 0xffcf94, maxIntensity: 15, distance: 9 }, // Camera Federica
   { pos: [-2.35, 2.0, -15.35], color: 0xffcf94, maxIntensity: 15, distance: 9 }, // Camera Simone
   { pos: [3.2, 2.0, -20.8], color: 0xffcf94, maxIntensity: 15, distance: 9 }, // Camera Giuseppe
+  { pos: [-8.7, 2.1, 6.4], color: 0xffe8cc, maxIntensity: 14, distance: 10 }, // Garage & coupé
+  { pos: [1.5, 1.8, 5.2], color: 0xffca82, maxIntensity: 13, distance: 9 }, // Veranda tavolo
   { pos: [0.14, -1.65, 24.48], color: 0x3be8ff, maxIntensity: 28, distance: 15 }, // Piscina LED subacquei
 ];
 
@@ -335,38 +337,38 @@ export class VillaDollhouseEngine {
 
     if (t <= 0.5) {
       const k = t * 2.0;
-      this.sunLight.intensity = lerp(2.5, 2.0, k);
-      this.sunLight.color.setRGB(1.0, lerp(0.96, 0.72, k), lerp(0.89, 0.46, k));
-      this.hemiLight.intensity = lerp(1.55, 0.95, k);
-      this.hemiLight.color.setRGB(lerp(0.85, 0.95, k), lerp(0.92, 0.65, k), lerp(1.0, 0.52, k));
-      this.fillLight.intensity = lerp(0.65, 0.42, k);
+      this.sunLight.intensity = lerp(2.5, 2.15, k);
+      this.sunLight.color.setRGB(1.0, lerp(0.96, 0.70, k), lerp(0.89, 0.42, k));
+      this.hemiLight.intensity = lerp(1.55, 0.78, k);
+      this.hemiLight.color.setRGB(lerp(0.85, 0.44, k), lerp(0.92, 0.48, k), lerp(1.0, 0.74, k));
+      this.fillLight.intensity = lerp(0.65, 0.34, k);
     } else {
       const k = (t - 0.5) * 2.0;
-      this.sunLight.intensity = lerp(2.0, 0.48, k);
-      this.sunLight.color.setRGB(lerp(1.0, 0.48, k), lerp(0.72, 0.62, k), lerp(0.46, 0.92, k));
-      this.hemiLight.intensity = lerp(0.95, 0.36, k);
-      this.hemiLight.color.setRGB(lerp(0.95, 0.24, k), lerp(0.65, 0.34, k), lerp(0.52, 0.58, k));
-      this.fillLight.intensity = lerp(0.42, 0.22, k);
+      this.sunLight.intensity = lerp(2.15, 0.34, k);
+      this.sunLight.color.setRGB(lerp(1.0, 0.42, k), lerp(0.70, 0.56, k), lerp(0.42, 0.90, k));
+      this.hemiLight.intensity = lerp(0.78, 0.24, k);
+      this.hemiLight.color.setRGB(lerp(0.44, 0.16, k), lerp(0.48, 0.24, k), lerp(0.74, 0.48, k));
+      this.fillLight.intensity = lerp(0.34, 0.15, k);
     }
 
     // Turn on warm interior lamps & turquoise pool light from Golden Hour into Night!
-    const lampGain = Math.max(sunset * 0.45, night);
+    const lampGain = Math.max(sunset * 0.42, night * 1.15);
     for (const { def, light } of this.roomLights) {
       light.intensity = def.maxIntensity * lampGain;
     }
 
     // Luminous pool water glow & architectural dark studio backdrop shift
     for (const wm of this.poolWaterMaterials) {
-      wm.emissive.setRGB(lerp(0.04, 0.10, night), lerp(0.28, 0.78, night), lerp(0.35, 0.92, night));
-      wm.emissiveIntensity = lerp(0.14, 1.15, lampGain);
+      wm.emissive.setRGB(lerp(0.04, 0.07, night), lerp(0.28, 0.72, night), lerp(0.35, 0.88, night));
+      wm.emissiveIntensity = lerp(0.12, 1.05, Math.min(1, lampGain));
     }
     if (this.active) {
       if (t <= 0.5) {
         const k = t * 2.0;
-        this.studioBg.setRGB(lerp(0.098, 0.115, k), lerp(0.122, 0.105, k), lerp(0.157, 0.135, k));
+        this.studioBg.setRGB(lerp(0.098, 0.088, k), lerp(0.122, 0.082, k), lerp(0.157, 0.118, k));
       } else {
         const k = (t - 0.5) * 2.0;
-        this.studioBg.setRGB(lerp(0.115, 0.038, k), lerp(0.105, 0.052, k), lerp(0.135, 0.086, k));
+        this.studioBg.setRGB(lerp(0.088, 0.022, k), lerp(0.082, 0.032, k), lerp(0.118, 0.058, k));
       }
       if (this.walkMode) {
         this.studioBg.setRGB(.86 - night * .74, .88 - sunset * .15 - night * .72, .87 - sunset * .3 - night * .65);

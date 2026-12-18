@@ -149,7 +149,7 @@ body.room-clean #room-focus:is(:hover, :focus-visible) { opacity: 1; }
 }
 #room-progress button { padding: 0 10px; min-height: 40px; min-width: 40px; }
 #room-progress #room-dismiss { font-size: 22px; background: none; border: 0; }
-.fp-room-name { white-space: normal; text-wrap: balance; line-height: 1.23; }
+.fp-room-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
 .fp-node:focus-visible .fp-node-dot { stroke: white; stroke-width: 5px; }
 body[data-view="360"] .fp-map-box { max-height: calc(100dvh - 322px); }
 body[data-view="360"] .floorplan-panel { bottom: auto; max-height: calc(100dvh - 205px); }

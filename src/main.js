@@ -726,11 +726,80 @@ async function boot() {
     );
   }
 
+  let fpHoveredId = null;
+  let fpNodesGeom = [];
+  let fpPointerDown = null;
+  let fpSvgEventsBound = false;
+
+  function restoreFloorplanLabel() {
+    const cur = tour360.active ? tour360.currentNode : null;
+    els.fpActiveRoom.textContent = cur ? (cur.title || cur.label) : "Scegli una stanza";
+  }
+
+  function setFloorplanHover(entry) {
+    const nextId = entry ? entry.node.id : null;
+    if (nextId !== fpHoveredId) {
+      if (fpHoveredId) fpNodeEls.get(fpHoveredId)?.classList.remove("is-hovered");
+      fpHoveredId = nextId;
+      if (nextId) fpNodeEls.get(nextId)?.classList.add("is-hovered");
+      els.fpSvg?.classList.toggle("has-hover", Boolean(nextId));
+    }
+    if (entry) {
+      const n = entry.node;
+      els.fpActiveRoom.textContent = n.title ? `${n.title} · ${n.detail}` : n.label;
+    } else {
+      restoreFloorplanLabel();
+    }
+  }
+
+  function findNearestFloorplanNode(clientX, clientY, maxScreenPx = 18) {
+    if (!els.fpSvg || !fpNodesGeom.length) return null;
+    const ctm = els.fpSvg.getScreenCTM?.();
+    if (!ctm) return null;
+    let inv;
+    try {
+      inv = ctm.inverse();
+    } catch {
+      return null;
+    }
+    const sx = inv.a * clientX + inv.c * clientY + inv.e;
+    const sy = inv.b * clientX + inv.d * clientY + inv.f;
+    const pxPerSvg = Math.hypot(ctm.a, ctm.b) || 1;
+    let best = null;
+    let bestDistPx = maxScreenPx;
+    for (const entry of fpNodesGeom) {
+      const distPx = Math.hypot(entry.x - sx, entry.y - sy) * pxPerSvg;
+      if (distPx <= bestDistPx) {
+        bestDistPx = distPx;
+        best = entry;
+      }
+    }
+    return best;
+  }
+
+  function activateFloorplanNode(entry) {
+    if (!entry) return;
+    const n = entry.node;
+    setFloorplanHover(null);
+    if (entry.isReady) {
+      syncFloorplanActiveNode(n);
+      enterInterior360(n.id);
+      if (innerWidth < 760) setFloorplanOpen(false);
+    } else {
+      showToast(`Panorama 6K "${n.label}" pronto dopo il render su Colab L4`);
+      if (n.photoId && photosById.has(n.photoId)) {
+        updateActivePhotoCTA(n, { autoExpand: true });
+      }
+    }
+  }
+
   function syncFloorplanActiveNode(node) {
     for (const [id, g] of fpNodeEls.entries()) {
       g.classList.toggle("is-active", Boolean(node && id === node.id));
     }
-    els.fpActiveRoom.textContent = node?.title || node?.label || "Scegli una stanza";
+    if (!fpHoveredId) {
+      els.fpActiveRoom.textContent = node?.title || node?.label || "Scegli una stanza";
+    }
     updateFloorplanLiveFov();
   }
 
@@ -739,18 +808,90 @@ async function boot() {
     if (next && tour360.active && tour360.clean) roomNav.setFocus(false);
     els.floorplanPanel.hidden = !next;
     els.btnFloorplan.setAttribute("aria-pressed", String(next));
-    if (next) updateFloorplanLiveFov();
+    if (!next) {
+      fpPointerDown = null;
+      setFloorplanHover(null);
+    } else {
+      restoreFloorplanLabel();
+      updateFloorplanLiveFov();
+    }
+  }
+
+  function bindFloorplanSvgEvents() {
+    if (fpSvgEventsBound || !els.fpSvg) return;
+    fpSvgEventsBound = true;
+
+    els.fpSvg.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return;
+      const hit = findNearestFloorplanNode(e.clientX, e.clientY, 18);
+      setFloorplanHover(hit);
+    });
+
+    els.fpSvg.addEventListener("pointerleave", () => {
+      fpPointerDown = null;
+      setFloorplanHover(null);
+    });
+
+    els.fpSvg.addEventListener("pointerdown", (e) => {
+      if (e.button === 2) return;
+      e.stopPropagation();
+      const maxPx = e.pointerType === "touch" ? 26 : 18;
+      const hit = findNearestFloorplanNode(e.clientX, e.clientY, maxPx);
+      fpPointerDown = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        pointerType: e.pointerType,
+        entry: hit,
+      };
+      if (hit) setFloorplanHover(hit);
+    });
+
+    els.fpSvg.addEventListener("pointerup", (e) => {
+      if (!fpPointerDown || e.pointerId !== fpPointerDown.id) return;
+      const down = fpPointerDown;
+      fpPointerDown = null;
+      e.stopPropagation();
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+      if (moved > 12) {
+        setFloorplanHover(null);
+        return;
+      }
+      const maxPx = down.pointerType === "touch" ? 26 : 18;
+      const hit = findNearestFloorplanNode(e.clientX, e.clientY, maxPx) || down.entry;
+      if (hit) activateFloorplanNode(hit);
+      else setFloorplanHover(null);
+    });
+
+    els.fpSvg.addEventListener("pointercancel", () => {
+      fpPointerDown = null;
+      setFloorplanHover(null);
+    });
+
+    // Support programmatic/accessibility clicks directly on a <g class="fp-node"> (e.g. keyboard or screen reader)
+    els.fpSvg.addEventListener("click", (e) => {
+      if (e.detail !== 0) return; // Real mouse/touch clicks already handled cleanly in pointerup
+      const g = e.target.closest?.(".fp-node");
+      const entry = g ? fpNodesGeom.find((item) => item.node.id === g.dataset.nodeId) : null;
+      if (entry) activateFloorplanNode(entry);
+    });
   }
 
   function renderFloorplanSvg() {
     if (!tour360.manifest || !els.fpSvg) return;
+    bindFloorplanSvgEvents();
     const svgNS = "http://www.w3.org/2000/svg";
     els.fpSvg.replaceChildren();
     fpNodeEls.clear();
+    fpNodesGeom = [];
+    fpHoveredId = null;
 
     const fp = tour360.manifest.floorplan;
     if (fp?.width && fp?.height) {
       els.fpSvg.setAttribute("viewBox", `0 0 ${fp.width} ${fp.height}`);
+      if (els.fpSvg.parentElement) {
+        els.fpSvg.parentElement.style.aspectRatio = `${fp.width} / ${fp.height}`;
+      }
     }
     if (fp?.image && els.fpImg) {
       els.fpImg.src = `./tour_360/${fp.image}`;
@@ -784,7 +925,7 @@ async function boot() {
     fpFovConeEl.setAttribute("class", "fp-fov-cone");
     els.fpSvg.appendChild(fpFovConeEl);
 
-    // 3. Interactive clickable node circles (38 nodes across all 15 rooms + 4 bathrooms)
+    // 3. Interactive clickable node circles (45 nodes across Villa, Veranda, Solarium & Pool)
     const nodesGroup = document.createElementNS(svgNS, "g");
     for (const n of tour360.nodes) {
       const { x, y } = nodeToSvgCoords(n);
@@ -793,65 +934,49 @@ async function boot() {
       g.setAttribute("class", `fp-node cat-${n.category || "giorno"}${isReady ? "" : " is-pending"}`);
       g.setAttribute("role", "button");
       g.setAttribute("tabindex", "0");
-      g.setAttribute("aria-label", isReady ? `Vai a ${n.label}` : `${n.label} (in attesa render 6K Colab L4)`);
+      g.setAttribute("aria-label", isReady ? `Vai a ${n.title || n.label}` : `${n.label} (in attesa render 6K Colab L4)`);
       g.dataset.nodeId = n.id;
 
       const title = document.createElementNS(svgNS, "title");
-      title.textContent = isReady ? n.label : `${n.label} — render 6K Colab L4`;
+      title.textContent = n.title ? `${n.title} · ${n.detail}` : n.label;
       g.appendChild(title);
 
       const halo = document.createElementNS(svgNS, "circle");
       halo.setAttribute("class", "fp-node-halo");
       halo.setAttribute("cx", x.toFixed(1));
       halo.setAttribute("cy", y.toFixed(1));
-      halo.setAttribute("r", "15");
+      halo.setAttribute("r", "18");
       g.appendChild(halo);
 
       const hit = document.createElementNS(svgNS, "circle");
       hit.setAttribute("class", "fp-node-hit");
       hit.setAttribute("cx", x.toFixed(1));
       hit.setAttribute("cy", y.toFixed(1));
-      hit.setAttribute("r", "16");
+      hit.setAttribute("r", "20");
       g.appendChild(hit);
 
       const dot = document.createElementNS(svgNS, "circle");
       dot.setAttribute("class", "fp-node-dot");
       dot.setAttribute("cx", x.toFixed(1));
       dot.setAttribute("cy", y.toFixed(1));
-      dot.setAttribute("r", isReady ? "8.5" : "6.5");
+      dot.setAttribute("r", isReady ? "10" : "7.5");
       g.appendChild(dot);
 
-      const showLabel = () => {
-        els.fpActiveRoom.textContent = n.title ? [n.title, n.detail].join(" · ") : n.label;
-      };
-      const restoreLabel = () => {
-        els.fpActiveRoom.textContent = tour360.active ? tour360.currentNode.title || tour360.currentNode.label : "Scegli una stanza";
-      };
-      g.addEventListener("pointerenter", showLabel);
-      g.addEventListener("focus", showLabel);
-      g.addEventListener("pointerleave", restoreLabel);
-      g.addEventListener("blur", restoreLabel);
-      const activateNode = () => {
-        if (isReady) {
-          enterInterior360(n.id);
-          if (innerWidth < 760) setFloorplanOpen(false);
-        } else {
-          showToast(`Panorama 6K "${n.label}" pronto dopo il render su Colab L4`);
-          if (n.photoId && photosById.has(n.photoId)) {
-            updateActivePhotoCTA(n, { autoExpand: true });
-          }
-        }
-      };
-      g.addEventListener("click", activateNode);
+      const entry = { node: n, g, x, y, isReady };
+      g.addEventListener("focus", () => setFloorplanHover(entry));
+      g.addEventListener("blur", () => {
+        if (fpHoveredId === n.id) setFloorplanHover(null);
+      });
       g.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          activateNode();
+          activateFloorplanNode(entry);
         }
       });
 
       nodesGroup.appendChild(g);
       fpNodeEls.set(n.id, g);
+      fpNodesGeom.push(entry);
     }
     els.fpSvg.appendChild(nodesGroup);
 
@@ -860,6 +985,7 @@ async function boot() {
       readyCount < tour360.nodes.length
         ? `${readyCount}/${tour360.nodes.length} anteprima`
         : `${tour360.nodes.length} viste`;
+    syncFloorplanActiveNode(tour360.active ? tour360.currentNode : null);
   }
 
   function syncHybridChrome(mode) {
