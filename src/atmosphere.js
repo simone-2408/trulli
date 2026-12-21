@@ -5,6 +5,8 @@ import {
   SplatEditSdfType,
 } from "gaussian-splat-lite";
 import * as THREE from "three";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {
   abs,
   cameraPosition,
@@ -32,6 +34,15 @@ import { MeshBasicNodeMaterial } from "three/webgpu";
 // (ThreeX = Bx + 4.0, ThreeY = Bz, ThreeZ = 11.0 - By)
 const POOL_CENTER = new THREE.Vector3(0.135, -2.348, 24.475);
 const POOL_SIZE = { width: 11.94, depth: 6.22 };
+
+// Depth-only proxy of the solid exterior (walls, roofs, trulli cones, closed garage door,
+// retaining walls, pool basin & coping, terrain around villa and pool) plus a voxel hull of the
+// trees, shrubs and garden furniture around the pool, exported from Blender by
+// tools/export_occluder.py in the same Three.js frame as the splats.
+const EXTERIOR_OCCLUDER_URL = "./models/exterior_occluder.glb";
+// Gaussian splats are drawn with renderOrder 0, the pool water with 15, lantern cores with 20
+// and fireflies with 22: the occluder must land between the splats and the water.
+const EXTERIOR_OCCLUDER_RENDER_ORDER = 10;
 
 // Physically-based MULTIPLICATIVE 2700K architectural light volumes tucked strictly inside
 // real fixtures, vaulted veranda bays, under-pergola seating, portal arches & terrace lanterns.
@@ -192,7 +203,8 @@ const SKY_NIGHT = [
 
 /**
  * Creates the live WebGPU TSL (or WebGL2 fallback) animated pool water surface.
- * Depth-tested directly against the 3DGS pool coping & submerged loungers.
+ * Splats write no depth, so the water is hidden behind walls, roofs, terrain and trees by the
+ * depth-only exterior occluder drawn just before it (see createExteriorOccluder).
  */
 function createAnimatedPoolWater(isNodeRenderer) {
   const geo = new THREE.PlaneGeometry(POOL_SIZE.width, POOL_SIZE.depth, 1, 1);
@@ -383,6 +395,87 @@ function createAnimatedPoolWater(isNodeRenderer) {
     dispose() {
       geo.dispose();
       mat.dispose();
+    },
+  };
+}
+
+/**
+ * Invisible depth-only stand-in for the exterior architecture, terrain, trees and furniture.
+ *
+ * Gaussian splats never write depth (depthWrite: false), so before this the pool water,
+ * the lantern cores and the fireflies passed every depth test and floated in front of the
+ * garage, roofs, walls, slopes and olives whenever the pool was behind them. This mesh writes depth
+ * only (colorWrite: false). It sits in the transparent queue with a renderOrder between the
+ * splat renderer (0) and the water (15): the splats are already on screen when it draws,
+ * so they are never touched, and everything drawn after it is clipped where the villa
+ * really stands in front. Until the GLB has loaded the water simply draws as before.
+ */
+function createExteriorOccluder(isNodeRenderer, onReady) {
+  const group = new THREE.Group();
+  group.name = "VillaExteriorDepthOccluder";
+
+  const params = {
+    colorWrite: false,
+    depthWrite: true,
+    depthTest: true,
+    // Opaque meshes draw before the transparent splats and would hide splats behind them:
+    // the transparent queue keeps the occluder after the splats.
+    transparent: true,
+    blending: THREE.NoBlending,
+    // Decimated proxy, winding not guaranteed: occlude from both sides in one pass.
+    side: THREE.DoubleSide,
+    forceSinglePass: true,
+    toneMapped: false,
+    fog: false,
+  };
+  const material = isNodeRenderer
+    ? new MeshBasicNodeMaterial(params)
+    : new THREE.MeshBasicMaterial(params);
+
+  const geometries = [];
+  let disposed = false;
+  const draco = new DRACOLoader().setDecoderPath("./draco/");
+  new GLTFLoader()
+    .setDRACOLoader(draco)
+    .loadAsync(EXTERIOR_OCCLUDER_URL)
+    .then((gltf) => {
+      const sources = [];
+      gltf.scene.updateMatrixWorld(true);
+      gltf.scene.traverse((obj) => {
+        if (obj.isMesh) sources.push(obj);
+      });
+      for (const src of sources) {
+        const mats = Array.isArray(src.material) ? src.material : [src.material];
+        for (const m of mats) m?.dispose?.();
+        if (disposed) {
+          src.geometry.dispose();
+          continue;
+        }
+        const geo = src.geometry;
+        geo.applyMatrix4(src.matrixWorld);
+        geometries.push(geo);
+        const mesh = new THREE.Mesh(geo, material);
+        mesh.name = src.name || "ExteriorOccluder";
+        mesh.renderOrder = EXTERIOR_OCCLUDER_RENDER_ORDER;
+        mesh.raycast = () => {}; // keep double-click focus on the splats
+        mesh.matrixAutoUpdate = false;
+        group.add(mesh);
+      }
+      if (!disposed && geometries.length > 0) onReady();
+    })
+    .catch((err) => {
+      console.warn("[VillaAtmosphere] Exterior depth occluder unavailable:", err);
+    })
+    .finally(() => draco.dispose());
+
+  return {
+    group,
+    dispose() {
+      disposed = true;
+      group.clear();
+      for (const geo of geometries) geo.dispose();
+      geometries.length = 0;
+      material.dispose();
     },
   };
 }
@@ -693,6 +786,11 @@ export class VillaAtmosphereEngine {
     // 5. Living exterior group (TSL Pool Water + Stars + Delicate Fireflies + Tight Lantern Cores)
     this.fxGroup = new THREE.Group();
     this.fxGroup.name = "VillaLivingAtmosphereFX";
+    // Depth-only villa, terrain & garden proxy: hides water, lantern cores and fireflies behind
+    // walls and trees.
+    // It lives in fxGroup so it is shown and hidden together with the effects it clips.
+    this.occluder = createExteriorOccluder(Boolean(renderer?.isWebGPURenderer), () => this.onChange());
+    this.fxGroup.add(this.occluder.group);
     this.water = createAnimatedPoolWater(Boolean(renderer?.isWebGPURenderer));
     this.fxGroup.add(this.water.mesh);
 
@@ -968,6 +1066,7 @@ export class VillaAtmosphereEngine {
       this.poolEmissiveEdit,
       this.fxGroup,
     );
+    this.occluder.dispose();
     this.water.dispose();
     this.particles.dispose();
     this._skyTex.dispose();
