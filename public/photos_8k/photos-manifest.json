@@ -34,7 +34,8 @@
       "fullUrl": "./photos_8k/full/01_Esterno_Facciata_Est_Trulli.webp",
       "thumbUrl": "./photos_8k/thumbs/01_Esterno_Facciata_Est_Trulli.webp",
       "fullBytes": 1325766,
-      "thumbBytes": 39376
+      "thumbBytes": 39376,
+      "archive": true
     },
     {
       "id": "02_Esterno_Portale_Trulli_Dettaglio",
@@ -57,7 +58,8 @@
       "fullUrl": "./photos_8k/full/02_Esterno_Portale_Trulli_Dettaglio.webp",
       "thumbUrl": "./photos_8k/thumbs/02_Esterno_Portale_Trulli_Dettaglio.webp",
       "fullBytes": 1198938,
-      "thumbBytes": 41558
+      "thumbBytes": 41558,
+      "archive": true
     },
     {
       "id": "03_Esterno_Piscina_e_Veranda_SE",
@@ -80,7 +82,8 @@
       "fullUrl": "./photos_8k/full/03_Esterno_Piscina_e_Veranda_SE.webp",
       "thumbUrl": "./photos_8k/thumbs/03_Esterno_Piscina_e_Veranda_SE.webp",
       "fullBytes": 1471886,
-      "thumbBytes": 44812
+      "thumbBytes": 44812,
+      "archive": true
     },
     {
       "id": "04_Esterno_Piscina_Bordo_Vasca",
@@ -103,7 +106,8 @@
       "fullUrl": "./photos_8k/full/04_Esterno_Piscina_Bordo_Vasca.webp",
       "thumbUrl": "./photos_8k/thumbs/04_Esterno_Piscina_Bordo_Vasca.webp",
       "fullBytes": 1056982,
-      "thumbBytes": 35704
+      "thumbBytes": 35704,
+      "archive": true
     },
     {
       "id": "05_Esterno_Veranda_Arcate_Limoni",
@@ -126,7 +130,8 @@
       "fullUrl": "./photos_8k/full/05_Esterno_Veranda_Arcate_Limoni.webp",
       "thumbUrl": "./photos_8k/thumbs/05_Esterno_Veranda_Arcate_Limoni.webp",
       "fullBytes": 1536204,
-      "thumbBytes": 45644
+      "thumbBytes": 45644,
+      "archive": true
     },
     {
       "id": "06_Esterno_Piscina_e_Loggia_SW",
@@ -149,7 +154,8 @@
       "fullUrl": "./photos_8k/full/06_Esterno_Piscina_e_Loggia_SW.webp",
       "thumbUrl": "./photos_8k/thumbs/06_Esterno_Piscina_e_Loggia_SW.webp",
       "fullBytes": 1346488,
-      "thumbBytes": 42696
+      "thumbBytes": 42696,
+      "archive": true
     },
     {
       "id": "07_Esterno_Coni_Trulli_NE",
@@ -172,7 +178,8 @@
       "fullUrl": "./photos_8k/full/07_Esterno_Coni_Trulli_NE.webp",
       "thumbUrl": "./photos_8k/thumbs/07_Esterno_Coni_Trulli_NE.webp",
       "fullBytes": 1143178,
-      "thumbBytes": 34728
+      "thumbBytes": 34728,
+      "archive": true
     },
     {
       "id": "08_Esterno_Facciata_Ovest_Giardino",
@@ -195,7 +202,8 @@
       "fullUrl": "./photos_8k/full/08_Esterno_Facciata_Ovest_Giardino.webp",
       "thumbUrl": "./photos_8k/thumbs/08_Esterno_Facciata_Ovest_Giardino.webp",
       "fullBytes": 379694,
-      "thumbBytes": 26108
+      "thumbBytes": 26108,
+      "archive": true
     },
     {
       "id": "09_Drone_Panoramica_Aerea_Villa",
@@ -218,7 +226,8 @@
       "fullUrl": "./photos_8k/full/09_Drone_Panoramica_Aerea_Villa.webp",
       "thumbUrl": "./photos_8k/thumbs/09_Drone_Panoramica_Aerea_Villa.webp",
       "fullBytes": 2032722,
-      "thumbBytes": 56438
+      "thumbBytes": 56438,
+      "archive": true
     },
     {
       "id": "10_Drone_Vista_DallAlto_Completa",
@@ -241,12 +250,13 @@
       "fullUrl": "./photos_8k/full/10_Drone_Vista_DallAlto_Completa.webp",
       "thumbUrl": "./photos_8k/thumbs/10_Drone_Vista_DallAlto_Completa.webp",
       "fullBytes": 1901068,
-      "thumbBytes": 50694
+      "thumbBytes": 50694,
+      "archive": true
     },
     {
       "id": "11_Interno_Soggiorno_Lino",
       "index": 11,
-      "label": "Soggiorno — Pietra, Lino & Infissi Verdi",
+      "label": "Soggiorno — Pietra & Lino",
       "group": "giorno",
       "groupLabel": "Zona Giorno",
       "presetId": "Int_Sogg_01_HeroDiag",
@@ -264,7 +274,8 @@
       "fullUrl": "./photos_8k/full/11_Interno_Soggiorno_Lino.webp",
       "thumbUrl": "./photos_8k/thumbs/11_Interno_Soggiorno_Lino.webp",
       "fullBytes": 864952,
-      "thumbBytes": 28590
+      "thumbBytes": 28590,
+      "archive": true
     },
     {
       "id": "12_Interno_Sala_Pranzo_Tavola",
@@ -287,7 +298,8 @@
       "fullUrl": "./photos_8k/full/12_Interno_Sala_Pranzo_Tavola.webp",
       "thumbUrl": "./photos_8k/thumbs/12_Interno_Sala_Pranzo_Tavola.webp",
       "fullBytes": 861782,
-      "thumbBytes": 30168
+      "thumbBytes": 30168,
+      "archive": true
     },
     {
       "id": "13_Interno_Cucina_Isola",
@@ -310,7 +322,8 @@
       "fullUrl": "./photos_8k/full/13_Interno_Cucina_Isola.webp",
       "thumbUrl": "./photos_8k/thumbs/13_Interno_Cucina_Isola.webp",
       "fullBytes": 479408,
-      "thumbBytes": 21528
+      "thumbBytes": 21528,
+      "archive": true
     },
     {
       "id": "14_Interno_Ingresso_Trulli",
@@ -333,7 +346,8 @@
       "fullUrl": "./photos_8k/full/14_Interno_Ingresso_Trulli.webp",
       "thumbUrl": "./photos_8k/thumbs/14_Interno_Ingresso_Trulli.webp",
       "fullBytes": 1431870,
-      "thumbBytes": 30524
+      "thumbBytes": 30524,
+      "archive": true
     },
     {
       "id": "15_Interno_Salone_Camino_Trulli_C4",
@@ -356,7 +370,8 @@
       "fullUrl": "./photos_8k/full/15_Interno_Salone_Camino_Trulli_C4.webp",
       "thumbUrl": "./photos_8k/thumbs/15_Interno_Salone_Camino_Trulli_C4.webp",
       "fullBytes": 774646,
-      "thumbBytes": 20436
+      "thumbBytes": 20436,
+      "archive": true
     },
     {
       "id": "16_Camera_Master_Suite_C8",
@@ -379,7 +394,8 @@
       "fullUrl": "./photos_8k/full/16_Camera_Master_Suite_C8.webp",
       "thumbUrl": "./photos_8k/thumbs/16_Camera_Master_Suite_C8.webp",
       "fullBytes": 789700,
-      "thumbBytes": 22652
+      "thumbBytes": 22652,
+      "archive": true
     },
     {
       "id": "17_Camera_Matrimoniale_C3",
@@ -402,7 +418,8 @@
       "fullUrl": "./photos_8k/full/17_Camera_Matrimoniale_C3.webp",
       "thumbUrl": "./photos_8k/thumbs/17_Camera_Matrimoniale_C3.webp",
       "fullBytes": 817704,
-      "thumbBytes": 22676
+      "thumbBytes": 22676,
+      "archive": true
     },
     {
       "id": "18_Camera_Matrimoniale_C5",
@@ -425,7 +442,8 @@
       "fullUrl": "./photos_8k/full/18_Camera_Matrimoniale_C5.webp",
       "thumbUrl": "./photos_8k/thumbs/18_Camera_Matrimoniale_C5.webp",
       "fullBytes": 809354,
-      "thumbBytes": 20184
+      "thumbBytes": 20184,
+      "archive": true
     },
     {
       "id": "19_Camera_Matrimoniale_C7",
@@ -448,7 +466,8 @@
       "fullUrl": "./photos_8k/full/19_Camera_Matrimoniale_C7.webp",
       "thumbUrl": "./photos_8k/thumbs/19_Camera_Matrimoniale_C7.webp",
       "fullBytes": 746398,
-      "thumbBytes": 20906
+      "thumbBytes": 20906,
+      "archive": true
     },
     {
       "id": "20_Guardaroba_Master_R23",
@@ -471,12 +490,13 @@
       "fullUrl": "./photos_8k/full/20_Guardaroba_Master_R23.webp",
       "thumbUrl": "./photos_8k/thumbs/20_Guardaroba_Master_R23.webp",
       "fullBytes": 741108,
-      "thumbBytes": 26492
+      "thumbBytes": 26492,
+      "archive": true
     },
     {
       "id": "21_Bagno_Spa_Principale_720",
       "index": 21,
-      "label": "Bagno Spa Principale (7.20 mq)",
+      "label": "Bagno di Simone (7.20 mq)",
       "group": "bagni",
       "groupLabel": "Bagni",
       "presetId": "Int_Bath18_01_Hero",
@@ -494,7 +514,8 @@
       "fullUrl": "./photos_8k/full/21_Bagno_Spa_Principale_720.webp",
       "thumbUrl": "./photos_8k/thumbs/21_Bagno_Spa_Principale_720.webp",
       "fullBytes": 622292,
-      "thumbBytes": 19516
+      "thumbBytes": 19516,
+      "archive": true
     },
     {
       "id": "22_Bagno_EnSuite_483",
@@ -517,7 +538,8 @@
       "fullUrl": "./photos_8k/full/22_Bagno_EnSuite_483.webp",
       "thumbUrl": "./photos_8k/thumbs/22_Bagno_EnSuite_483.webp",
       "fullBytes": 618650,
-      "thumbBytes": 21042
+      "thumbBytes": 21042,
+      "archive": true
     },
     {
       "id": "23_Bagno_Master_Suite_690",
@@ -540,7 +562,8 @@
       "fullUrl": "./photos_8k/full/23_Bagno_Master_Suite_690.webp",
       "thumbUrl": "./photos_8k/thumbs/23_Bagno_Master_Suite_690.webp",
       "fullBytes": 587538,
-      "thumbBytes": 20884
+      "thumbBytes": 20884,
+      "archive": true
     },
     {
       "id": "24_Bagno_Ospiti_WC_497",
@@ -563,7 +586,8 @@
       "fullUrl": "./photos_8k/full/24_Bagno_Ospiti_WC_497.webp",
       "thumbUrl": "./photos_8k/thumbs/24_Bagno_Ospiti_WC_497.webp",
       "fullBytes": 535506,
-      "thumbBytes": 17576
+      "thumbBytes": 17576,
+      "archive": true
     }
   ]
 }

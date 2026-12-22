@@ -12,7 +12,7 @@ const grid = JSON.parse(readFileSync(asset("models/walk_surface.json")));
 test("all panorama cameras have a single room, calibrated angles and aligned assets", () => {
   const rooms = prepareRooms(nodes);
   assert.equal(rooms.length, 20);
-  assert.equal(nodes.length, 45);
+  assert.equal(nodes.length, 46);
   const ids = rooms.flatMap(room => room.points.map(n => n.id));
   assert.equal(ids.length, nodes.length);
   assert.equal(new Set(ids).size, nodes.length);
@@ -79,8 +79,9 @@ test("straight crossings in both directions at arches and garage door", () => {
   const c = Math.cos(angle), s = Math.sin(angle);
   const local = (x, y) => new Vector3(4 + c*x + s*y, 1.58, -23 + s*x - c*y);
   const passages = [
-    ["corridoio", local(-.42, -13.7), local(-.42, -10.475)],
-    ["camera Federica", local(-.38, -13.78), local(-3.4, -13.78)],
+    ["trulli in asse", local(.45, -14.35), local(.45, -9.3)],
+    ["camera Federica", local(.35, -11.6), local(-2.7, -11.6)],
+    ["bagno Simone", local(-5.374, -7.28), local(-5.374, -5.6)],
     ["camera Giuseppe", local(-.41, -5.27), local(-.41, -3.08)],
     ["disimpegno", local(-.55, -5.305), local(-3.45, -5.305)],
     ["garage", new Vector3(-4.3,1,9.765), new Vector3(-7.5,1,9.765)],
@@ -99,8 +100,11 @@ test("straight crossings in both directions at arches and garage door", () => {
 
 test("rooms and new garage cameras lie inside the enlarged plan", () => {
   const { floorplan } = JSON.parse(readFileSync(asset("tour_360/tour_360_manifest.json")));
-  const plan = readFileSync(asset("tour_360/" + floorplan.image));
-  assert.deepEqual([plan.readUInt32BE(16),plan.readUInt32BE(20)], [floorplan.width,floorplan.height]);
+  const plan = readFileSync(asset("tour_360/" + floorplan.image), "utf8");
+  assert.ok(plan.includes(`viewBox="0 0 ${floorplan.width} ${floorplan.height}"`));
+  for (const [name, x, y] of floorplan.rooms) {
+    assert.ok(name && x > 0 && x < floorplan.width && y > 0 && y < floorplan.height, name);
+  }
   const b = floorplan.boundsThree;
   for (const n of nodes) {
     const [x,,z] = n.posThree;
@@ -111,28 +115,57 @@ test("rooms and new garage cameras lie inside the enlarged plan", () => {
   assert.equal(prepareRooms(nodes).find(r=>r.title==="Solarium e piscina").points.length,2);
 });
 
+test("bathrooms open from their own bedroom, as in the DWG", () => {
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const reachable = (id, room) => byId.get(id).neighbors.every(n => room.some(prefix => n.startsWith(prefix)));
+  assert.ok(reachable("B18_01_BagnoSpa_Ingr", ["C5_", "B18_"]), "Simone");
+  assert.ok(reachable("B18_02_BagnoSpa_Doccia", ["C5_", "B18_"]), "Simone");
+  assert.ok(reachable("B13_01_Soglia", ["C3_", "B13_"]), "Federica");
+  assert.ok(reachable("B22_02_BagnoMaster_Centro", ["C8_", "B22_"]), "Mamma e Papà");
+  assert.ok(reachable("B24_01_BagnoOspiti_Ingr", ["C7_", "B24_"]), "Giuseppe");
+  assert.ok(byId.get("C3_01_Ingresso").neighbors.includes("C4_01_Ingresso_Sud"), "Federica dal trullo piccolo");
+});
 
-test("both derived models are complete and the section contains valid embedded texture sources", () => {
-  for (const filename of ["villa_walk.glb","villa_dollhouse.glb"]) {
+test("the walk and the cutaway share finishes and reliefs, and the section is closed above the doors", () => {
+  const finishes = ["floor", "stone", "plaster", "wood", "linen", "marble", "metal", "paint", "light", "glass", "water"];
+  for (const filename of ["villa_walk.glb", "villa_dollhouse.glb"]) {
     const b = readFileSync(asset("models/" + filename));
     assert.equal(b.readUInt32LE(8), b.length);
-    const doc = JSON.parse(b.toString("utf8",20,20+b.readUInt32LE(12)));
-    assert.ok(doc.meshes.length);
-    if (filename === "villa_walk.glb") continue;
-    assert.ok(doc.nodes.some(n => n.name?.includes("Coupé")));
-    assert.ok(doc.nodes.some(n => n.name?.includes("TV · pannello")));
-    assert.ok(doc.nodes.every(n => !n.name?.includes("CylindricalStoneDrum")));
-    for (const texture of doc.textures) {
-      const index = texture.extensions?.EXT_texture_webp?.source ?? texture.source;
-      const image = doc.images[index];
-      assert.ok(image && doc.bufferViews[image.bufferView]?.byteLength > 0, "source " + index);
-    }
-    function checkSlots(obj) {
-      for (const [k,v] of Object.entries(obj)) {
-        if (k.endsWith("Texture")) assert.ok(doc.textures[v.index], k);
-        if (v && typeof v === "object") checkSlots(v);
+    const doc = JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12)));
+    const cut = filename === "villa_dollhouse.glb";
+    assert.deepEqual(doc.nodes.map(n => n.name).sort(), [...finishes, ...(cut ? ["section"] : [])].sort(), filename);
+    for (const { primitives, name } of doc.meshes) {
+      for (const { attributes } of primitives) {
+        assert.ok(["POSITION", "NORMAL", "TEXCOORD_0", "COLOR_0"].every(k => k in attributes), name);
+        if (cut) assert.ok(doc.accessors[attributes.POSITION].max[1] < 2.27, name + " sopra il taglio");
       }
     }
-    checkSlots(doc.materials);
+  }
+  for (const kind of ["stone", "plaster", "wood", "linen", "marble", "floor"]) {
+    assert.ok(statSync(asset(`models/rilievi/${kind}.webp`)).size > 1000, kind);
+  }
+});
+
+test("the exterior model is complete and every window pane has its lit room", () => {
+  const { formats, defaultFormat } = JSON.parse(readFileSync(asset("models/model-manifest.json")));
+  const { url, totalBytes } = formats[defaultFormat];
+  const rad = readFileSync(asset(url));
+  assert.equal(rad.toString("latin1", 0, 4), "RAD0");
+  const { chunks } = JSON.parse(rad.toString("utf8", 8, 8 + rad.readUInt32LE(4)));
+  const bytes = chunks.map(({ filename, bytes: size }) => {
+    const found = statSync(new URL(filename, asset(url))).size;
+    assert.equal(found, size, filename);
+    return found;
+  }).reduce((a, b) => a + b, rad.length);
+  assert.ok(Math.abs(bytes - totalBytes) < 1e5, `${bytes} byte`);
+
+  const { vetri } = JSON.parse(readFileSync(asset("models/finestre_notte.json")));
+  assert.ok(statSync(asset("models/finestre_notte.webp")).size > 1000);
+  assert.equal(new Set(vetri.map(v => v.id)).size, 20);
+  for (const { id, angoli, uv } of vetri) {
+    const [a, b, c, d] = angoli.map(p => new Vector3(...p));
+    // Upright rectangle, counter-clockwise seen from the garden, inside the atlas.
+    assert.ok(b.clone().sub(a).angleTo(c.clone().sub(d)) < .01 && Math.abs(a.y - b.y) < .001 && c.y > b.y, id);
+    assert.ok(uv.every(v => v >= 0 && v <= 1) && uv[0] < uv[2] && uv[1] < uv[3], id);
   }
 });

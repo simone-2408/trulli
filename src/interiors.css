@@ -151,8 +151,7 @@ body.room-clean #room-focus:is(:hover, :focus-visible) { opacity: 1; }
 #room-progress #room-dismiss { font-size: 22px; background: none; border: 0; }
 .fp-room-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
 .fp-node:focus-visible .fp-node-dot { stroke: white; stroke-width: 5px; }
-body[data-view="360"] .fp-map-box { max-height: calc(100dvh - 322px); }
-body[data-view="360"] .floorplan-panel { bottom: auto; max-height: calc(100dvh - 205px); }
+body[data-view="360"] .floorplan-panel { --fp-dock: 134px; }
 body[data-view="360"] .fp-icon-btn { min-width: 34px; min-height: 36px; }
 @media (hover:hover) {
   #room-nav button:hover, #room-close:hover, #room-filters button:hover { background-color: #514233e8; border-color: #fff8de99; }
@@ -179,8 +178,7 @@ body[data-view="360"] .fp-icon-btn { min-width: 34px; min-height: 36px; }
   #room-nav #room-browse { padding-left: 14px; }
   #room-nav #room-still { justify-content: flex-start; gap: 10px; }
   .room-angle { font-size: 12px; }
-  body[data-view="360"] .floorplan-panel { max-height: calc(100dvh - 260px); }
-  body[data-view="360"] .fp-map-box { max-height: calc(100dvh - 378px); }
+  body[data-view="360"] .floorplan-panel { --fp-dock: 188px; }
   body[data-view="360"] .fp-icon-btn { min-width: 39px; min-height: 40px; }
 }
 @media (max-width: 370px) {
@@ -202,8 +200,6 @@ body[data-view="360"] .fp-icon-btn { min-width: 34px; min-height: 36px; }
   #room-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   #room-still img { display: none; }
   #room-nav #room-still { padding-left: 14px; white-space: nowrap; }
-  body[data-view="360"] .floorplan-panel { max-height: calc(100dvh - 88px); }
-  body[data-view="360"] .fp-map-box { max-height: calc(100dvh - 205px); }
 }
 @media (prefers-reduced-motion: reduce) {
    #room-credit, :is(#room-nav, #room-atlas, #room-progress) button { transition: none; }
@@ -249,15 +245,14 @@ body.room-clean #room-walk { display: none; }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   body[data-view="360"] .floorplan-panel {
+    --fp-width: 204px;
+    --fp-top: 8px;
+    --fp-dock: 18px;
     inset: 8px auto 8px 8px;
     max-height: none;
-    width: 204px;
     z-index: 31;
   }
-  body[data-view="360"] .fp-map-box { max-height: calc(100dvh - 138px); }
-  body[data-view="360"] .floorplan-panel.is-expanded { width: 245px; }
-  body[data-view="360"] .fp-canvas-wrap { overflow-y: auto; align-items: flex-start; }
-  body[data-view="360"] .floorplan-panel.is-expanded .fp-map-box { height: 565px; max-height: none; flex-shrink: 0; }
+  body[data-view="360"] .floorplan-panel.is-expanded { --fp-width: 245px; }
   body[data-view=dollhouse] #touch-joysticks { bottom: 76px; }
 }
 .dollhouse-bar { width: max-content; }

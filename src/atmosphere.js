@@ -43,11 +43,14 @@ const EXTERIOR_OCCLUDER_URL = "./models/exterior_occluder.glb";
 // Gaussian splats are drawn with renderOrder 0, the pool water with 15, lantern cores with 20
 // and fireflies with 22: the occluder must land between the splats and the water.
 const EXTERIOR_OCCLUDER_RENDER_ORDER = 10;
+// Rooms seen through the window panes when their lamps are on (tools/infissi_splat.py).
+const LIT_WINDOWS_URL = "./models/finestre_notte";
+const LIT_WINDOWS_RENDER_ORDER = 16;
 
 // Physically-based MULTIPLICATIVE 2700K architectural light volumes tucked strictly inside
 // real fixtures, vaulted veranda bays, under-pergola seating, portal arches & terrace lanterns.
 // Using MULTIPLY_RGBA preserves stone mortar contrast and dark shadows (zero milky additive fog!)
-// and keeps roof parapets, pergola tops, and upper Trulli cones dark and sculptural at night.
+// and keeps roof parapets and pergola tops dark and sculptural at night.
 const WARM_ARCHITECTURAL_LIGHTS = [
   // Veranda East arched gallery & outdoor dining table (2 rattan pendants, strictly below roof slab)
   {
@@ -151,6 +154,21 @@ const WARM_ARCHITECTURAL_LIGHTS = [
     sunsetStrength: 0.50,
   },
 ];
+
+// Trulli cones, south to north: axis, height of the pinnacle, radius where the cone leaves the
+// roof, and the small uplights resting in the valley around it. Heights and valleys are measured
+// on exterior_occluder.glb, so every light sits on the roof and is hidden by the cones in front.
+const TRULLI_CONES = [
+  { x: 0.70, z: -8.91, top: 6.16, radius: 1.60, spots: [[1.9, 2.51, -10.11], [1.62, 2.34, -7.31], [-0.9, 2.51, -8.91]] },
+  { x: 1.74, z: -11.59, top: 5.51, radius: 1.40, spots: [[2.77, 2.36, -12.62], [2.52, 2.3, -10.25], [0.0, 2.39, -11.12]] },
+  { x: -2.84, z: -11.37, top: 5.90, radius: 2.05, spots: [[-0.76, 2.51, -11.93], [-2.27, 2.45, -9.24], [-5.11, 2.36, -10.76], [-3.4, 2.52, -13.45]] },
+  { x: 1.86, z: -14.70, top: 6.64, radius: 2.10, spots: [[2.88, 2.47, -16.48], [3.52, 2.36, -13.04], [0.81, 2.39, -12.88], [0.34, 2.51, -16.22]] },
+  { x: -2.54, z: -15.61, top: 6.13, radius: 2.05, spots: [[-0.72, 2.38, -16.66], [-1.42, 2.39, -13.66], [-4.06, 2.44, -14.09], [-3.62, 2.39, -17.47]] },
+  { x: 2.83, z: -17.65, top: 4.89, radius: 1.40, spots: [[3.68, 2.43, -19.12], [3.18, 2.46, -16.35], [1.48, 2.38, -18.01]] },
+  { x: 3.15, z: -21.24, top: 5.97, radius: 2.05, spots: [[4.67, 2.37, -22.76], [4.62, 2.41, -20.39], [2.12, 2.43, -19.46], [1.63, 2.39, -22.76]] },
+  { x: -1.13, z: -22.26, top: 5.79, radius: 2.10, spots: [[0.86, 2.4, -23.41], [-0.57, 2.36, -20.18], [-3.17, 2.39, -21.08], [-2.28, 2.39, -24.25]] },
+];
+const CONE_WASH_Y = 2.95;
 
 function lerp(a, b, t) {
   return a + (b - a) * t;
@@ -399,6 +417,52 @@ function createAnimatedPoolWater(isNodeRenderer) {
   };
 }
 
+/** One quad per window pane: invisible by day, it fades to the lit room after sunset. */
+function createLitWindows(onChange) {
+  const material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+  material.color.setRGB(1.0, 0.86, 0.66);
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
+  mesh.name = "VillaLitWindows";
+  mesh.renderOrder = LIT_WINDOWS_RENDER_ORDER;
+  mesh.visible = false;
+  let ready = false;
+  let disposed = false;
+  Promise.all([
+    fetch(`${LIT_WINDOWS_URL}.json`).then((r) => r.json()),
+    new THREE.TextureLoader().loadAsync(`${LIT_WINDOWS_URL}.webp`),
+  ]).then(([{ vetri }, map]) => {
+    if (disposed) return map.dispose();
+    map.colorSpace = THREE.SRGBColorSpace;
+    material.map = map;
+    material.needsUpdate = true;
+    const position = [], uv = [], index = [];
+    for (const { angoli, uv: [u0, v0, u1, v1] } of vetri) {
+      const i = position.length / 3;
+      position.push(...angoli.flat());
+      uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+      index.push(i, i + 1, i + 2, i, i + 2, i + 3);
+    }
+    mesh.geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+    mesh.geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    mesh.geometry.setIndex(index);
+    ready = true;
+    onChange();
+  }).catch((err) => console.warn("[VillaAtmosphere] Lit windows unavailable:", err));
+  return {
+    mesh,
+    update(t) {
+      material.opacity = THREE.MathUtils.smoothstep(t, 0.4, 0.8);
+      mesh.visible = ready && material.opacity > 0.01;
+    },
+    dispose() {
+      disposed = true;
+      mesh.geometry.dispose();
+      material.map?.dispose();
+      material.dispose();
+    },
+  };
+}
+
 /**
  * Invisible depth-only stand-in for the exterior architecture, terrain, trees and furniture.
  *
@@ -605,6 +669,8 @@ function createStarsAndFireflies() {
     { pos: [6.85, -2.05, 27.85], scale: 0.36 },
     { pos: [-6.35, -2.05, 21.15], scale: 0.36 },
     { pos: [-6.35, -2.05, 27.80], scale: 0.36 },
+    // Uplights at the foot of the trulli cones
+    ...TRULLI_CONES.flatMap((cone) => cone.spots.map((pos) => ({ pos, scale: 0.55 }))),
   ];
   const warmMat = new THREE.SpriteMaterial({
     map: dotTex,
@@ -744,6 +810,28 @@ export class VillaAtmosphereEngine {
       this.warmLightsEdit.add(sdf);
       this.warmLightEntries.push({ def, sdf });
     }
+    // Uplights around the trulli cones: a warm wash brightest at the foot of the cone and fading
+    // with height, plus a paler accent on the white cap. They share the edit with the facade
+    // lights so overlapping pools blend instead of multiplying into burnt spots.
+    this.coneWashes = [];
+    this.coneCaps = [];
+    for (const cone of TRULLI_CONES) {
+      const wash = new SplatEditSdf({
+        type: SplatEditSdfType.ELLIPSOID,
+        color: { r: 1, g: 1, b: 1 },
+      });
+      wash.position.set(cone.x, CONE_WASH_Y, cone.z);
+      wash.scale.set(cone.radius + 0.1, (cone.top - 2.3) * 0.42, cone.radius + 0.1);
+      const cap = new SplatEditSdf({
+        type: SplatEditSdfType.SPHERE,
+        radius: 0.24,
+        color: { r: 1, g: 1, b: 1 },
+      });
+      cap.position.set(cone.x, cone.top - 0.42, cone.z);
+      this.warmLightsEdit.add(wash, cap);
+      this.coneWashes.push(wash);
+      this.coneCaps.push(cap);
+    }
     this.warmLightsEdit.visible = false;
     this.scene.add(this.warmLightsEdit);
 
@@ -793,6 +881,8 @@ export class VillaAtmosphereEngine {
     this.fxGroup.add(this.occluder.group);
     this.water = createAnimatedPoolWater(Boolean(renderer?.isWebGPURenderer));
     this.fxGroup.add(this.water.mesh);
+    this.litWindows = createLitWindows(() => this.onChange());
+    this.fxGroup.add(this.litWindows.mesh);
 
     this.particles = createStarsAndFireflies();
     this.fxGroup.add(this.particles.stars);
@@ -991,6 +1081,22 @@ export class VillaAtmosphereEngine {
       }
     }
 
+    // 2b. Trulli cone uplights: steady electric light, softly on at dusk and full at night
+    if (warmActive) {
+      const dusk = t <= 0.5 ? Math.pow((t - 0.14) / 0.36, 1.4) : 1.0 - night;
+      const full = Math.pow(night, 0.85);
+      for (const { color } of this.coneWashes) {
+        color.r = 1.0 + 0.30 * dusk + 9.2 * full;
+        color.g = 1.0 + 0.12 * dusk + 4.4 * full;
+        color.b = 1.0 - 0.06 * dusk + 0.8 * full;
+      }
+      for (const { color } of this.coneCaps) {
+        color.r = 1.0 + 0.20 * dusk + 6.2 * full;
+        color.g = 1.0 + 0.10 * dusk + 3.6 * full;
+        color.b = 1.0 + 1.1 * full;
+      }
+    }
+
     // 3. Tight underwater pool basin luminance (MULTIPLY + subtle inner-basin ADD)
     this.poolGlowEdit.visible = warmActive;
     if (warmActive) {
@@ -1030,6 +1136,7 @@ export class VillaAtmosphereEngine {
       liveMotion: this.liveMotion,
     });
     this.particles.update(elapsed, night, sunset, this.liveMotion);
+    this.litWindows.update(t);
   }
 
   /** Called every animation frame. Returns true if the scene needs a render pass. */
@@ -1068,6 +1175,7 @@ export class VillaAtmosphereEngine {
     );
     this.occluder.dispose();
     this.water.dispose();
+    this.litWindows.dispose();
     this.particles.dispose();
     this._skyTex.dispose();
   }

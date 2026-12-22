@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { VillaAtmosphereEngine } from "./atmosphere.js";
 import { VillaCinemaEngine } from "./cinema.js";
-import { DOLLHOUSE_HERO_POSE, VillaDollhouseEngine } from "./dollhouse.js";
+import { VillaDollhouseEngine } from "./dollhouse.js";
 import { VillaNavigation } from "./navigation.js";
 import { createWalkProjection } from "./walkProjection.js";
 import { setupRoomNav } from "./roomNav.js";
@@ -24,11 +24,11 @@ const PRESET_META = {
   Link_VerandaSogg_Thr02: { label: "Soglia Veranda → Soggiorno", category: "portali", photoId: "05_Esterno_Veranda_Arcate_Limoni" },
   Link_PortC4_Thr02: { label: "Portale Est → Salone C4", category: "portali", photoId: "02_Esterno_Portale_Trulli_Dettaglio" },
   // Zona Giorno (Interni)
-  Int_Sogg_01_HeroDiag: { label: "Soggiorno Lino", category: "giorno", photoId: "11_Interno_Soggiorno_Lino" },
-  Int_Pranzo_01_HeroSE: { label: "Sala da Pranzo", category: "giorno", photoId: "12_Interno_Sala_Pranzo_Tavola" },
-  Int_Cucina_01_HeroN: { label: "Cucina Isola", category: "giorno", photoId: "13_Interno_Cucina_Isola" },
-  Int_Ingr_01_HeroN: { label: "Ingresso Trulli C1", category: "giorno", photoId: "14_Interno_Ingresso_Trulli" },
-  Int_C4_01_HeroHearth: { label: "Salone Camino C4", category: "giorno", photoId: "15_Interno_Salone_Camino_Trulli_C4" },
+  Int_Sogg_01_HeroDiag: { label: "Soggiorno", category: "giorno", photoId: "11_Interno_Soggiorno_Lino" },
+  Int_Pranzo_01_HeroSE: { label: "Sala da pranzo", category: "giorno", photoId: "12_Interno_Sala_Pranzo_Tavola" },
+  Int_Cucina_01_HeroN: { label: "Cucina", category: "giorno", photoId: "13_Interno_Cucina_Isola" },
+  Int_Ingr_01_HeroN: { label: "Ingresso dei trulli", category: "giorno", photoId: "14_Interno_Ingresso_Trulli" },
+  Int_C4_01_HeroHearth: { label: "Salone del camino", category: "giorno", photoId: "15_Interno_Salone_Camino_Trulli_C4" },
   // Camere & Guardaroba (Interni)
   Int_C8_01_HeroSE: { label: "Camera di Mamma e Papà", category: "camere", photoId: "16_Camera_Master_Suite_C8" },
   Int_Guard_01_Entry: { label: "Guardaroba Mamma e Papà", category: "camere", photoId: "20_Guardaroba_Master_R23" },
@@ -36,7 +36,7 @@ const PRESET_META = {
   Int_C5_01_HeroSE: { label: "Camera di Simone", category: "camere", photoId: "18_Camera_Matrimoniale_C5" },
   Int_C7_01_HeroSE: { label: "Camera di Giuseppe", category: "camere", photoId: "19_Camera_Matrimoniale_C7" },
   // Bagni (Interni)
-  Int_Bath18_01_Hero: { label: "Bagno Spa Principale", category: "bagni", photoId: "21_Bagno_Spa_Principale_720" },
+  Int_Bath18_01_Hero: { label: "Bagno di Simone", category: "bagni", photoId: "21_Bagno_Spa_Principale_720" },
   Int_Bath22_01_Hero: { label: "Bagno Mamma e Papà", category: "bagni", photoId: "23_Bagno_Master_Suite_690" },
   Int_Bath13_01_Hero: { label: "Bagno di Federica", category: "bagni", photoId: "22_Bagno_EnSuite_483" },
   Int_Bath24_01_Hero: { label: "Bagno di Giuseppe", category: "bagni", photoId: "24_Bagno_Ospiti_WC_497" },
@@ -91,6 +91,8 @@ const ROOM_PHOTO_SETS = [
     ],
   },
 ];
+
+const photoGroup = (p) => (p.groupLabel || p.group || "Villa Trulli") + (p.archive ? " · Versione precedente" : "");
 
 function getPhotoSetForId(photoId) {
   if (!photoId) return null;
@@ -485,7 +487,7 @@ async function boot() {
       els.statBackend.textContent = backend;
       els.statFps.textContent = `${fps} FPS`;
       els.statSplats.textContent =
-        mode === "360" ? "360° Cycles" : mode === "dollhouse" ? "Dollhouse 3D" : formatSplats(splats);
+        { "360": "360° Cycles", dollhouse: "Dollhouse 3D", walk: "Passeggiata 3D" }[mode] ?? formatSplats(splats);
     },
     onStatus: (msg) => showToast(msg),
   });
@@ -506,7 +508,7 @@ async function boot() {
   let activeManifest = null;
   let activeCategory = "tutti";
   let activePresetId = activePresets[0]?.id || null;
-  let exteriorSubtitle = "Esterni 3DGS v10.5 · 25.93 MB";
+  let exteriorSubtitle = "Esterni 3DGS v10.11 · Interni 360° Cycles";
   let viewRequest = 0;
   let roomFlight;
   let nearestPortalTarget = null;
@@ -801,6 +803,16 @@ async function boot() {
       els.fpActiveRoom.textContent = node?.title || node?.label || "Scegli una stanza";
     }
     updateFloorplanLiveFov();
+    centerFloorplan("smooth");
+  }
+
+  // The enlarged plan is taller than its panel: keep the current room in view.
+  function centerFloorplan(behavior = "instant") {
+    const wrap = els.fpSvg?.closest(".fp-canvas-wrap");
+    const node = tour360.active ? tour360.currentNode : null;
+    if (!wrap || !node) return;
+    const scale = els.fpSvg.clientHeight / tour360.manifest.floorplan.height;
+    wrap.scrollTo({ top: nodeToSvgCoords(node).y * scale - wrap.clientHeight / 2, behavior });
   }
 
   function setFloorplanOpen(open) {
@@ -814,6 +826,7 @@ async function boot() {
     } else {
       restoreFloorplanLabel();
       updateFloorplanLiveFov();
+      centerFloorplan();
     }
   }
 
@@ -920,12 +933,25 @@ async function boot() {
     }
     els.fpSvg.appendChild(edgesGroup);
 
-    // 2. Live FOV cone layer
+    // 2. Room names, readable once the plan is expanded
+    const namesGroup = document.createElementNS(svgNS, "g");
+    namesGroup.setAttribute("class", "fp-labels");
+    namesGroup.setAttribute("aria-hidden", "true");
+    for (const [name, x, y] of fp?.rooms || []) {
+      const label = document.createElementNS(svgNS, "text");
+      label.setAttribute("x", x);
+      label.setAttribute("y", y);
+      label.textContent = name;
+      namesGroup.appendChild(label);
+    }
+    els.fpSvg.appendChild(namesGroup);
+
+    // 3. Live FOV cone layer
     fpFovConeEl = document.createElementNS(svgNS, "path");
     fpFovConeEl.setAttribute("class", "fp-fov-cone");
     els.fpSvg.appendChild(fpFovConeEl);
 
-    // 3. Interactive clickable node circles (45 nodes across Villa, Veranda, Solarium & Pool)
+    // 4. Interactive clickable node circles across Villa, Veranda, Solarium & Pool
     const nodesGroup = document.createElementNS(svgNS, "g");
     for (const n of tour360.nodes) {
       const { x, y } = nodeToSvgCoords(n);
@@ -1061,15 +1087,14 @@ async function boot() {
         activePresets.find((p) => p.id === exitPresetId) ||
         activePresets.find((p) => p.category === "esterni");
       exitInterior360({ flyToPreset: targetPreset });
-      showToast("Uscito all'Esterno 3D (3DGS v10.5)");
+      showToast("Uscito all'Esterno 3D");
     },
   });
 
   function roomPhoto(node) {
-    // Archived stills predate the new joinery, bathroom and repaired arches.
-    if (/^(ST01|DN0|C[134578]_|GAR|B24|GR01|B13_01|IN0)/.test(node.id)) return null;
-    const photoId = node.id === "PR01_Pranzo_Est" ? "11_Interno_Soggiorno_Lino" : node.photoId;
-    return photosById.get(photoId);
+    // Archived stills show the rooms before the corrections to the DWG plan.
+    const photo = photosById.get(node.id === "PR01_Pranzo_Est" ? "11_Interno_Soggiorno_Lino" : node.photoId);
+    return photo?.archive ? null : photo;
   }
   const projection = createWalkProjection(tour360);
   const roomNav = setupRoomNav(tour360, {
@@ -1170,7 +1195,7 @@ async function boot() {
       return false;
     }
     atmosphere.setExteriorVisible(false);
-    engine.setSplatVisible(false, { mode: "dollhouse", showHorizon: false });
+    engine.setSplatVisible(false, { mode: walk ? "walk" : "dollhouse", showHorizon: false });
 
     dollhouse.setTimeOfDay(atmosphere.timeOfDay);
     nav.setEnabled(true);
@@ -1191,7 +1216,9 @@ async function boot() {
     } else {
       nav.setMode("orbit");
       if (!keepPose) {
-        const pose = engine.camera.aspect < 1 ? DOLLHOUSE_HERO_POSE.portrait : DOLLHOUSE_HERO_POSE;
+        engine.camera.fov = 50;
+        engine.camera.updateProjectionMatrix();
+        const pose = dollhouse.heroPose();
         nav.setCameraPose(pose.position, pose.target);
       }
     }
@@ -1298,7 +1325,7 @@ async function boot() {
     }
     activeRoomPhotoId = p.id;
     const displayTitle = customTitle || p.label;
-    const groupTag = (p.groupLabel || p.group || "Villa Trulli").toUpperCase();
+    const groupTag = photoGroup(p).toUpperCase();
     const resStr = Array.isArray(p.sourceResolution) ? `${p.sourceResolution[0]}×${p.sourceResolution[1]}` : "7680×4320";
 
     els.rpcImg.src = p.thumbUrl;
@@ -1569,7 +1596,7 @@ async function boot() {
     els.photoImg.src = p.fullUrl;
     els.photoImg.alt = `${p.label} — Render 8K Cycles Villa Trulli`;
     els.photoCounter.textContent = `${String(currentPhotoIdx + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}`;
-    els.photoCatBadge.textContent = p.groupLabel || p.group;
+    els.photoCatBadge.textContent = photoGroup(p);
     els.photoCaptionTitle.textContent = p.label;
 
     const resStr = Array.isArray(p.sourceResolution) ? `${p.sourceResolution[0]}×${p.sourceResolution[1]}` : "7680×4320";
@@ -1677,7 +1704,7 @@ async function boot() {
       body.className = "photo-card-body";
       const cat = document.createElement("span");
       cat.className = "photo-card-cat";
-      cat.textContent = p.groupLabel || p.group;
+      cat.textContent = photoGroup(p);
       const title = document.createElement("span");
       title.className = "photo-card-title";
       title.textContent = p.label;
@@ -1942,6 +1969,7 @@ async function boot() {
     const next = !els.floorplanPanel.classList.contains("is-expanded");
     els.floorplanPanel.classList.toggle("is-expanded", next);
     els.btnFpExpand.setAttribute("aria-pressed", String(next));
+    centerFloorplan();
     if (next && window.innerWidth <= 720) {
       setRoomPhotoCardExpanded(false);
     }

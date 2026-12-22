@@ -361,8 +361,11 @@ export class VillaSplatEngine {
     // The full-resolution panorama can use the phone's dense display even
     // when the heavier Gaussian exterior is running on its mobile profile.
     const profile = QUALITY_PROFILES[this.qualityKey] || QUALITY_PROFILES.balanced;
-    const maxDpr = this.viewMode === "360" ? Math.min(2, Math.max(1, 2000 / width)) : profile.maxDpr;
-    const ratio = Math.min(window.devicePixelRatio || 1, maxDpr);
+    // The cutaway has thin edges and no multisampling: up to 2 samples per side keep them clean.
+    // The walk redraws at every step and puts fluency first.
+    const mesh = { dollhouse: 2, walk: 1.5 }[this.viewMode];
+    const maxDpr = mesh ?? (this.viewMode === "360" ? Math.min(2, Math.max(1, 2000 / width)) : profile.maxDpr);
+    const ratio = Math.min(Math.max(window.devicePixelRatio || 1, mesh ? 1.5 : 0), maxDpr);
     if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();

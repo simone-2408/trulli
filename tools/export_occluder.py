@@ -16,6 +16,8 @@ B. Vegetation and garden furniture within VEG_RADIUS of the pool (olives, pines,
    and pendants stay empty so their night glow is never swallowed by the pots next to them.
 
 Everything is written in the Three.js Y-up frame of the splats (x = bx + 4, y = bz, z = 11 - by).
+Peppe's square window, missing in the master, is cut out of the north wall in memory: the lit
+panes of createLitWindows are clipped by this mesh too.
 The master .blend is only read: visibility changes stay in memory and nothing is saved.
 
 Usage (from "Trulli - Riferimenti per ripartire", about 4 minutes on the Mac):
@@ -31,6 +33,9 @@ import time
 
 import bpy
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from planimetria import vano_peppe
 
 OUT = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -85,6 +90,8 @@ FORCE_KEEP = {
 CROP_BX = (-30.0, 26.0)
 CROP_BY = (-32.0, 46.0)
 
+PEPPE_WALL = vano_peppe().name
+bpy.context.view_layer.update()
 deps = bpy.context.evaluated_depsgraph_get()
 verts_chunks = []
 faces_chunks = []
@@ -143,7 +150,7 @@ def append_mesh(source):
             return
 
     # Aggressively decimate dense masonry/shingle meshes while preserving solid silhouette
-    if len(mesh.polygons) > 120:
+    if len(mesh.polygons) > 120 and source.name != PEPPE_WALL:
         if source.name == "Site_Terrain_Apulian_Earth":
             target = 1200
         elif source.name == "Site_Perimeter_Muretti_Secco":

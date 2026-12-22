@@ -2,50 +2,35 @@ import * as THREE from "three";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const finishes = {
-  stone: [/Bricks109A.*Color/i, .74],
-  plaster: [/Plaster003.*Color/i, .68],
-  wood: [/oak_veneer.*diff/i, .67],
-  linen: [/rough_linen.*diff/i, .5],
-  marble: [/Travertine009.*Color/i, .5],
-  floor: [/Tiles143.*Color/i, .65],
-};
+const RELIEFS = ["stone", "plaster", "wood", "linen", "marble", "floor"];
+let reliefs;
 
-// Keep only relief/veining from the original maps. The room-specific diffuse
-// colour and indirect light are already baked into the vertex attributes.
-function reliefMap(source, strength) {
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(source.image, 0, 0, size, size);
-  const buffer = ctx.getImageData(0, 0, size, size);
-  const pixels = buffer.data;
-  let mean = 0;
-  for (let i = 0; i < pixels.length; i += 4) {
-    pixels[i] = pixels[i] * .26 + pixels[i + 1] * .67 + pixels[i + 2] * .07;
-    mean += pixels[i];
-  }
-  mean /= size * size;
-  for (let i = 0; i < pixels.length; i += 4) {
-    const v = 229 + strength * (pixels[i] - mean);
-    pixels[i] = pixels[i + 1] = pixels[i + 2] = v;
-    pixels[i + 3] = 255;
-  }
-  ctx.putImageData(buffer, 0, 0);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.flipY = false;
-  texture.anisotropy = 4;
-  return texture;
+// Grey grain and joints only. The colour of each room and its indirect light
+// are already baked into the vertices, sampled from the 360° views.
+function loadReliefs() {
+  const loader = new THREE.TextureLoader();
+  reliefs ??= Promise.all(RELIEFS.map(async kind => {
+    const texture = await loader.loadAsync(`./models/rilievi/${kind}.webp`);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.flipY = false;
+    texture.anisotropy = 4;
+    return [kind, texture];
+  })).then(Object.fromEntries).catch(error => {
+    reliefs = null;
+    throw error;
+  });
+  return reliefs;
 }
 
-// The cutaway cannot be used at eye level. Load the complete rooms on demand
-// and reuse textures already resident from the architectural model.
-export async function loadWalkModel(maps) {
+// The walk and the cutaway share one format: a mesh for each finish, with the
+// baked light in its vertices. The cutaway also reacts to the sun and the lamps.
+export async function loadBakedModel(url, { lit = false } = {}) {
   const draco = new DRACOLoader().setDecoderPath("./draco/");
   try {
-    const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync("./models/villa_walk.glb");
+    const [gltf, maps] = await Promise.all([
+      new GLTFLoader().setDRACOLoader(draco).loadAsync(url),
+      loadReliefs(),
+    ]);
     const managedSRGB = THREE.ColorManagement.workingColorSpace === THREE.SRGBColorSpace;
     gltf.scene.traverse(mesh => {
       if (!mesh.isMesh) return;
@@ -57,21 +42,19 @@ export async function loadWalkModel(maps) {
         if (managedSRGB) rgb.convertLinearToSRGB();
         // Slight directional contrast on folds and reveals, kept subtler
         // than the captured indirect light. No additional light on glass.
-        if (kind !== "light" && kind !== "glass") {
+        if (!lit && kind !== "light" && kind !== "glass") {
           const k = .957 + .085 * normal.getY(i) + .048 * normal.getX(i) + .035 * normal.getZ(i);
           rgb.multiplyScalar(managedSRGB ? k : k * k);
         }
         color.setXYZ(i, rgb.r, rgb.g, rgb.b);
       }
       color.needsUpdate = true;
-      const finish = finishes[kind];
-      const source = finish && maps.find(m => finish[0].test(m.name));
-      const glass = kind === "glass";
+      const clear = { glass: .2, water: .8 }[kind];
+      const Finish = lit && kind !== "light" && kind !== "section" ? THREE.MeshLambertMaterial : THREE.MeshBasicMaterial;
       mesh.material.dispose();
-      mesh.material = new THREE.MeshBasicMaterial({
-        vertexColors: true, toneMapped: false, side: THREE.DoubleSide,
-        transparent: glass, opacity: glass ? .24 : 1, depthWrite: !glass,
-        map: source ? reliefMap(source, finish[1]) : null,
+      mesh.material = new Finish({
+        vertexColors: true, toneMapped: lit, side: THREE.DoubleSide, map: maps[kind] ?? null,
+        transparent: Boolean(clear), opacity: clear ?? 1, depthWrite: !clear,
       });
     });
     return gltf.scene;
@@ -103,18 +86,4 @@ export function lightWalk(model, t) {
       );
     }
   }
-}
-
-// A large portion of the cutaway is exported without UVs by Blender.
-// Project stone courses horizontally and keep grain vertical on wall faces.
-export function addMissingUVs(geometry) {
-  const { position, normal, uv } = geometry.attributes;
-  if (uv || !position || !normal) return;
-  const coords = new Float32Array(position.count * 2);
-  for (let i = 0; i < position.count; i++) {
-    const x = Math.abs(normal.getX(i)), y = Math.abs(normal.getY(i)), z = Math.abs(normal.getZ(i));
-    coords[2 * i] = (x > Math.max(y, z) ? position.getZ(i) : position.getX(i)) / 2.4;
-    coords[2 * i + 1] = (y > Math.max(x, z) ? position.getZ(i) : -position.getY(i)) / 2.4;
-  }
-  geometry.setAttribute("uv", new THREE.BufferAttribute(coords, 2));
 }

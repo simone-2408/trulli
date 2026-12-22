@@ -1,22 +1,20 @@
 import * as THREE from "three";
 import { loadWalkSurface } from "./walkSurface.js";
-import { addMissingUVs, lightWalk, loadWalkModel } from "./walk.js";
-import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { lightWalk, loadBakedModel } from "./walk.js";
 
 // Curated 3D room markers projected over the cutaway Dollhouse (aligned 1:1 to Three.js world space)
 export const DOLLHOUSE_ROOMS = [
-  { id: "piscina", label: "Piscina & Veranda", category: "esterni", pos: [0.2, -0.5, 22.8], targetType: "exterior", presetId: "Hero_02_Pool_Veranda" },
+  { id: "piscina", label: "Piscina e veranda", category: "esterni", pos: [0.2, -0.5, 22.8], targetType: "exterior", presetId: "Hero_02_Pool_Veranda" },
   { id: "garage", label: "Garage", category: "esterni", pos: [-8.99, 2.52, 6.45], targetType: "360", nodeId: "GAR01_Soglia" },
-  { id: "cucina", label: "Cucina Isola", category: "giorno", pos: [-3.4, 2.4, 4.4], targetType: "360", nodeId: "CU01_Cucina_Ingresso", presetId: "Int_Cucina_01_HeroN" },
-  { id: "pranzo", label: "Sala da Pranzo", category: "giorno", pos: [-2.4, 2.4, 0.2], targetType: "360", nodeId: "PR02_Pranzo_Tavola", presetId: "Int_Pranzo_01_HeroSE" },
-  { id: "soggiorno", label: "Soggiorno Lino", category: "giorno", pos: [1.5, 2.4, -0.8], targetType: "360", nodeId: "S02_Soggiorno_Centro", presetId: "Int_Sogg_01_HeroDiag" },
-  { id: "federica", label: "Camera di Federica", category: "camere", pos: [-3.0, 2.55, -10.8], targetType: "360", nodeId: "C3_01_Ingresso", presetId: "Int_C3_01_HeroNE" },
-  { id: "salone", label: "Salone Camino C4", category: "giorno", pos: [2.8, 2.5, -13.8], targetType: "360", nodeId: "C4_02_Salone_Centro", presetId: "Int_C4_01_HeroHearth" },
-  { id: "simone", label: "Camera di Simone", category: "camere", pos: [-3.0, 2.55, -15.4], targetType: "360", nodeId: "C5_01_Ingresso", presetId: "Int_C5_01_HeroSE" },
-  { id: "bagno_spa", label: "Bagno Spa", category: "bagni", pos: [-3.0, 2.5, -19.2], targetType: "360", nodeId: "B18_01_BagnoSpa_Ingr", presetId: "Int_Bath18_01_Hero" },
-  { id: "giuseppe", label: "Camera di Giuseppe", category: "camere", pos: [3.6, 2.55, -21.2], targetType: "360", nodeId: "C7_02_Camera_Centro", presetId: "Int_C7_01_HeroSE" },
-  { id: "mamma_papa", label: "Camera di Mamma e Papà", category: "camere", pos: [-1.4, 2.6, -23.0], targetType: "360", nodeId: "C8_01_Ingresso", presetId: "Int_C8_01_HeroSE" },
+  { id: "cucina", label: "Cucina", category: "giorno", pos: [-3.4, 2.4, 4.4], targetType: "360", nodeId: "CU01_Cucina_Ingresso", presetId: "Int_Cucina_01_HeroN" },
+  { id: "pranzo", label: "Sala da pranzo", category: "giorno", pos: [-2.4, 2.4, 0.2], targetType: "360", nodeId: "PR02_Pranzo_Tavola", presetId: "Int_Pranzo_01_HeroSE" },
+  { id: "soggiorno", label: "Soggiorno", category: "giorno", pos: [1.5, 2.4, -0.8], targetType: "360", nodeId: "S02_Soggiorno_Centro", presetId: "Int_Sogg_01_HeroDiag" },
+  { id: "federica", label: "Camera di Federica", category: "camere", pos: [-2.85, 2.45, -11.4], targetType: "360", nodeId: "C3_01_Ingresso", presetId: "Int_C3_01_HeroNE" },
+  { id: "salone", label: "Salone del camino", category: "giorno", pos: [1.85, 2.45, -14.7], targetType: "360", nodeId: "C4_02_Salone_Centro", presetId: "Int_C4_01_HeroHearth" },
+  { id: "simone", label: "Camera di Simone", category: "camere", pos: [-2.55, 2.45, -15.6], targetType: "360", nodeId: "C5_01_Ingresso", presetId: "Int_C5_01_HeroSE" },
+  { id: "bagno_spa", label: "Bagno di Simone", category: "bagni", pos: [-2.95, 2.45, -19.2], targetType: "360", nodeId: "B18_01_BagnoSpa_Ingr", presetId: "Int_Bath18_01_Hero" },
+  { id: "giuseppe", label: "Camera di Giuseppe", category: "camere", pos: [3.15, 2.45, -21.25], targetType: "360", nodeId: "C7_02_Camera_Centro", presetId: "Int_C7_01_HeroSE" },
+  { id: "mamma_papa", label: "Camera di Mamma e Papà", category: "camere", pos: [-1.15, 2.45, -22.25], targetType: "360", nodeId: "C8_01_Ingresso", presetId: "Int_C8_01_HeroSE" },
 ];
 
 const ROOM_LIGHT_DEFS = [
@@ -28,17 +26,24 @@ const ROOM_LIGHT_DEFS = [
   { pos: [-2.5, 2.0, -11.1], color: 0xffcf94, maxIntensity: 15, distance: 9 }, // Camera Federica
   { pos: [-2.35, 2.0, -15.35], color: 0xffcf94, maxIntensity: 15, distance: 9 }, // Camera Simone
   { pos: [3.2, 2.0, -20.8], color: 0xffcf94, maxIntensity: 15, distance: 9 }, // Camera Giuseppe
+  { pos: [0.3, 2.2, -4.8], color: 0xffc885, maxIntensity: 13, distance: 8 }, // Studio e ingresso
+  { pos: [-4.6, 2.2, -5.6], color: 0xffe2bd, maxIntensity: 9, distance: 7 }, // Servizi
+  { pos: [0.9, 2.3, -8.9], color: 0xffd299, maxIntensity: 13, distance: 9 }, // Trullo d'ingresso
+  { pos: [-0.1, 2.3, -18.6], color: 0xffd299, maxIntensity: 11, distance: 8 }, // Disimpegno e bagno di Simone
+  { pos: [0.46, 2.6, -24.3], color: 0xffd299, maxIntensity: 9, distance: 8 }, // Guardaroba e bagno di Mamma e Papà
+  { pos: [3.1, 2.4, -24.5], color: 0xffd299, maxIntensity: 7, distance: 5 }, // Bagno di Giuseppe
   { pos: [-8.7, 2.1, 6.4], color: 0xffe8cc, maxIntensity: 14, distance: 10 }, // Garage & coupé
   { pos: [1.5, 1.8, 5.2], color: 0xffca82, maxIntensity: 13, distance: 9 }, // Veranda tavolo
-  { pos: [0.14, -1.65, 24.48], color: 0x3be8ff, maxIntensity: 28, distance: 15 }, // Piscina LED subacquei
+  { pos: [0.14, -3.0, 24.48], color: 0x3be8ff, maxIntensity: 30, distance: 15 }, // Piscina LED subacquei
 ];
 
-// Broadside 3/4 axonometric framing so all rooms + veranda + pool spread cleanly across the screen
-export const DOLLHOUSE_HERO_POSE = {
-  position: [19, 41.5, 4.5],
-  target: [-1.85, 0.1, 2.1],
-  portrait: { position: [-1.25, 69, 21.5], target: [-2.32, .1, 4] },
-};
+// Opening views: from the courtyard with the villa across the screen, or from the pool with the villa upright.
+const HERO_DIRECTIONS = [new THREE.Vector3(.45, .89, .05).normalize(), new THREE.Vector3(.02, .97, .25).normalize()];
+// Share of the window left free by the toolbar and the room labels.
+const HERO_FRAME = { x: .92, y: .78 };
+// Light bounced by the floors: open rooms are bright at noon, warmer and darker from sunset on.
+const DAY_BOUNCE = new THREE.Color(0xb5a58c);
+const DUSK_BOUNCE = new THREE.Color(0x8e7c63);
 
 function lerp(a, b, t) {
   return a + (b - a) * t;
@@ -46,8 +51,8 @@ function lerp(a, b, t) {
 
 /**
  * VillaDollhouseEngine:
- * - Lazily loads the Draco-compressed cutaway 3D architectural model (villa_dollhouse.glb)
- * - Real-time Three.js Sun + Hemisphere + 9 warm interior/pool PointLights synced with Day/Sunset/Night
+ * - Lazily loads the cutaway model (villa_dollhouse.glb), with the light of the 360° views in its vertices
+ * - Real-time Three.js Sun + Hemisphere + warm interior/pool PointLights synced with Day/Sunset/Night
  * - Projects interactive 3D Room Pins cleanly to HTML overlay so clicking any room dives straight in!
  */
 export class VillaDollhouseEngine {
@@ -82,14 +87,14 @@ export class VillaDollhouseEngine {
     this.rootGroup.add(this.plinth);
 
     // Real-time architectural lighting rig (Day <-> Sunset <-> Night)
-    this.hemiLight = new THREE.HemisphereLight(0xd9ecff, 0x8e7c63, 1.55);
+    this.hemiLight = new THREE.HemisphereLight(0xd9ecff, 0xb5a58c, 2.6);
     this.rootGroup.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff5e4, 2.4);
+    this.sunLight = new THREE.DirectionalLight(0xfff5e4, 1.3);
     this.sunLight.position.set(22, 34, 18);
     this.rootGroup.add(this.sunLight);
 
-    this.fillLight = new THREE.DirectionalLight(0x9ec0e6, 0.65);
+    this.fillLight = new THREE.DirectionalLight(0x9ec0e6, 0.5);
     this.fillLight.position.set(-24, 18, -16);
     this.rootGroup.add(this.fillLight);
 
@@ -104,8 +109,6 @@ export class VillaDollhouseEngine {
     this.modelGroup = null;
     this.walkModel = null;
     this.walkLoading = null;
-    this.diffuseMaps = [];
-    this.poolWaterMaterials = [];
     this.studioBg = new THREE.Color(0x181e27);
     this.labelButtons = [];
     this._buildRoomLabelButtons();
@@ -138,143 +141,21 @@ export class VillaDollhouseEngine {
     });
   }
 
-  async ensureLoaded(glbUrl = "./models/villa_dollhouse.glb") {
-    if (this.loaded) return true;
-    if (this.loadingPromise) return this.loadingPromise;
-
-    this.onStatus("Caricamento Dollhouse 3D (4,8 MB)…");
-    this.loadingPromise = new Promise((resolve, reject) => {
-      const draco = new DRACOLoader();
-      draco.setDecoderPath("./draco/");
-      const loader = new GLTFLoader();
-      loader.setDRACOLoader(draco);
-
-      loader.load(
-        glbUrl,
-        (gltf) => {
-          this.modelGroup = gltf.scene;
-
-          // Collect authentic photographic limestone/travertine/plaster textures already inside the GLB
-          // so we can replace Blender's packed RGB data-mask maps (Pietra corsi 20 cm, Chianche 44 cm)
-          let texTravertine = null;
-          let texChiancheClean = null;
-          let texPlaster = null;
-          this.modelGroup.traverse((obj) => {
-            if (!obj.isMesh || !obj.material) return;
-            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-            for (const m of mats) {
-              const mapName = m.map?.name || "";
-              if (m.map && !this.diffuseMaps.includes(m.map)) this.diffuseMaps.push(m.map);
-              if (!texTravertine && /Travertine009.*Color/i.test(mapName)) texTravertine = m.map;
-              if (!texChiancheClean && /Tiles143.*Color/i.test(mapName)) texChiancheClean = m.map;
-              if (!texPlaster && /Plaster003.*Color/i.test(mapName)) texPlaster = m.map;
-            }
-          });
-
-          this.poolWaterMaterials = [];
-          const processedMats = new Set();
-          this.modelGroup.traverse((obj) => {
-            if (!obj.isMesh || !obj.material) return;
-            addMissingUVs(obj.geometry);
-            const { uv, uv1 } = obj.geometry.attributes;
-            if (uv && !uv1) obj.geometry.setAttribute("uv1", uv);
-            const meshName = (obj.name || "").toLowerCase();
-            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-            for (const m of mats) {
-              if (processedMats.has(m)) continue;
-              processedMats.add(m);
-
-              m.side = THREE.DoubleSide;
-              const name = (m.name || "").toLowerCase();
-              const mapName = (m.map?.name || "").toLowerCase();
-
-              // 1. Pool water surface -> crisp translucent Mediterranean turquoise (glows softly at night)
-              if (meshName.includes("pool_water") || name.includes("acqua") || name.includes("water")) {
-                m.map = null;
-                m.normalMap = null;
-                m.color.setHex(0x1f9cb4);
-                m.roughness = 0.14;
-                m.metalness = 0.06;
-                m.transparent = true;
-                m.opacity = 0.78;
-                m.emissive = new THREE.Color(0x0b4c5e);
-                m.emissiveIntensity = 0.12;
-                m.needsUpdate = true;
-                this.poolWaterMaterials.push(m);
-                continue;
-              }
-
-              // 2. Replace Blender RGB data-mask maps (rainbow bricks/tiles) with warm Puglian limestone
-              if (
-                mapName.includes("pietra") ||
-                mapName.includes("chianche") ||
-                name.includes("pietra_pugliese") ||
-                name.includes("chianche_paving")
-              ) {
-                m.map = name.includes("paving") || mapName.includes("chianche")
-                  ? (texChiancheClean || texTravertine || null)
-                  : (texTravertine || texPlaster || null);
-                m.color.setHex(name.includes("paving") ? 0xe5dcd0 : 0xdfd5c5);
-                m.roughness = 0.86;
-                m.metalness = 0.0;
-                m.needsUpdate = true;
-              } else if (
-                name.includes("pietra_locale") ||
-                name.includes("pietra_esposta") ||
-                name.includes("pietra_arch") ||
-                mapName.includes("rock_01") ||
-                name.includes("calce")
-              ) {
-                // Brighten dark raw diffuse stone/lime maps to warm Ostuni limestone tones
-                if (name.includes("calce")) {
-                  m.map = texPlaster || null;
-                  m.color.setHex(0xefeae1);
-                } else {
-                  m.map = texTravertine || m.map;
-                  m.color.setHex(0xdcd2c2);
-                }
-                m.roughness = 0.84;
-                m.metalness = 0.0;
-                m.needsUpdate = true;
-              } else if (mapName.includes("rough_linen") || name.includes("pergola_cannicciato") || name.includes("lino")) {
-                // Fix bluish untinted rough_linen_diff_2k on loungers, sofas, cushions & cane pergola
-                m.map = null;
-                if (name.includes("cannicciato") || name.includes("pergola")) {
-                  m.color.setHex(0xcab086);
-                } else if (name.includes("terracotta") || name.includes("siena") || name.includes("rust")) {
-                  m.color.setHex(0xb86646);
-                } else if (name.includes("olive") || name.includes("salvia")) {
-                  m.color.setHex(0x6c7a58);
-                } else {
-                  m.color.setHex(0xe8e0d2);
-                }
-                m.roughness = 0.9;
-                m.metalness = 0.0;
-                m.needsUpdate = true;
-              } else if (name.includes("piscina_rivestimento")) {
-                m.color.setHex(0x68b9c6);
-                m.roughness = 0.45;
-                m.needsUpdate = true;
-              }
-
-              if (typeof m.roughness === "number" && m.roughness < 0.08) {
-                m.roughness = 0.14;
-              }
-            }
-          });
-          this.rootGroup.add(this.modelGroup);
-          draco.dispose();
-          this.loaded = true;
-          this.onDirty();
-          resolve(true);
-        },
-        undefined,
-        (err) => {
-          draco.dispose();
-          this.loadingPromise = null;
-          reject(err);
-        },
-      );
+  async ensureLoaded() {
+    this.loadingPromise ??= (async () => {
+      this.onStatus("Caricamento dello spaccato 3D…");
+      this.modelGroup = await loadBakedModel("./models/villa_dollhouse.glb", { lit: true });
+      this.water = this.modelGroup.getObjectByName("water")?.material;
+      this.lamps = this.modelGroup.getObjectByName("light")?.material;
+      this.caps = this.modelGroup.getObjectByName("section")?.material;
+      this.water?.emissive.setHex(0x0b4c5e);
+      this.rootGroup.add(this.modelGroup);
+      this.loaded = true;
+      this.onDirty();
+      return true;
+    })().catch(error => {
+      this.loadingPromise = null;
+      throw error;
     });
     return this.loadingPromise;
   }
@@ -282,7 +163,7 @@ export class VillaDollhouseEngine {
   async ensureWalk() {
     if (this.walkModel) return;
     if (!this.walkLoading) {
-      this.walkLoading = Promise.all([loadWalkModel(this.diffuseMaps), loadWalkSurface()]).then(([model, surface]) => {
+      this.walkLoading = Promise.all([loadBakedModel("./models/villa_walk.glb"), loadWalkSurface()]).then(([model, surface]) => {
         this.surface = surface;
         model.visible = false;
         this.rootGroup.add(model);
@@ -306,6 +187,36 @@ export class VillaDollhouseEngine {
       this.labelsContainer.hidden = this.walkMode;
     }
     this.onDirty();
+  }
+
+  /** Opening pose: of the two views, the one that shows the whole villa at the largest size. */
+  heroPose() {
+    const box = new THREE.Box3().setFromObject(this.modelGroup);
+    const corners = [];
+    for (const x of [box.min.x, box.max.x]) {
+      for (const y of [box.min.y, box.max.y]) {
+        for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
+      }
+    }
+    const tanY = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const spread = [tanY * this.camera.aspect * HERO_FRAME.x, tanY * HERO_FRAME.y];
+    const poses = HERO_DIRECTIONS.map(direction => {
+      const axes = [new THREE.Vector3().crossVectors(THREE.Object3D.DEFAULT_UP, direction).normalize()];
+      axes.push(new THREE.Vector3().crossVectors(direction, axes[0]));
+      const target = box.getCenter(new THREE.Vector3());
+      let distance = 0;
+      // Widening the frame and centring the villa in it settle together in a few rounds.
+      for (let round = 0; round < 6; round++) {
+        const seen = corners.map(corner => corner.clone().sub(target));
+        distance = Math.max(...seen.flatMap(p => axes.map((axis, i) => p.dot(direction) + Math.abs(p.dot(axis)) / spread[i])));
+        for (const axis of axes) {
+          const slopes = seen.map(p => p.dot(axis) / (distance - p.dot(direction)));
+          target.addScaledVector(axis, (Math.max(...slopes) + Math.min(...slopes)) / 2 * distance);
+        }
+      }
+      return { distance, target: target.toArray(), position: target.clone().addScaledVector(direction, distance).toArray() };
+    });
+    return poses.reduce((a, b) => (a.distance <= b.distance ? a : b));
   }
 
   exit() {
@@ -337,31 +248,37 @@ export class VillaDollhouseEngine {
 
     if (t <= 0.5) {
       const k = t * 2.0;
-      this.sunLight.intensity = lerp(2.5, 2.15, k);
+      // The colours of the model already hold the daylight of the panoramas: the sun only models the shapes.
+      this.sunLight.intensity = lerp(1.3, 2.15, k);
       this.sunLight.color.setRGB(1.0, lerp(0.96, 0.70, k), lerp(0.89, 0.42, k));
-      this.hemiLight.intensity = lerp(1.55, 0.78, k);
+      this.hemiLight.intensity = lerp(2.6, 0.78, k);
+      this.hemiLight.groundColor.lerpColors(DAY_BOUNCE, DUSK_BOUNCE, k);
       this.hemiLight.color.setRGB(lerp(0.85, 0.44, k), lerp(0.92, 0.48, k), lerp(1.0, 0.74, k));
-      this.fillLight.intensity = lerp(0.65, 0.34, k);
+      this.fillLight.intensity = lerp(0.5, 0.34, k);
     } else {
       const k = (t - 0.5) * 2.0;
       this.sunLight.intensity = lerp(2.15, 0.34, k);
       this.sunLight.color.setRGB(lerp(1.0, 0.42, k), lerp(0.70, 0.56, k), lerp(0.42, 0.90, k));
-      this.hemiLight.intensity = lerp(0.78, 0.24, k);
+      this.hemiLight.intensity = lerp(0.78, 0.34, k);
+      this.hemiLight.groundColor.copy(DUSK_BOUNCE);
       this.hemiLight.color.setRGB(lerp(0.44, 0.16, k), lerp(0.48, 0.24, k), lerp(0.74, 0.48, k));
       this.fillLight.intensity = lerp(0.34, 0.15, k);
     }
 
     // Turn on warm interior lamps & turquoise pool light from Golden Hour into Night!
-    const lampGain = Math.max(sunset * 0.42, night * 1.15);
+    const lampGain = Math.max(sunset * 0.42, night * 0.78);
     for (const { def, light } of this.roomLights) {
       light.intensity = def.maxIntensity * lampGain;
     }
 
     // Luminous pool water glow & architectural dark studio backdrop shift
-    for (const wm of this.poolWaterMaterials) {
-      wm.emissive.setRGB(lerp(0.04, 0.07, night), lerp(0.28, 0.72, night), lerp(0.35, 0.88, night));
-      wm.emissiveIntensity = lerp(0.12, 1.05, Math.min(1, lampGain));
+    if (this.water) {
+      this.water.emissive.setRGB(lerp(0.04, 0.07, night), lerp(0.28, 0.72, night), lerp(0.35, 0.88, night));
+      this.water.emissiveIntensity = lerp(0.12, 1.05, Math.min(1, lampGain));
     }
+    this.lamps?.color.setScalar(lerp(0.92, 1.35, Math.min(1, lampGain)));
+    // The cut walls read like the solid lines of a drawing at every hour.
+    this.caps?.color.setRGB(1 - sunset * .10 - night * .56, 1 - sunset * .21 - night * .54, 1 - sunset * .34 - night * .46);
     if (this.active) {
       if (t <= 0.5) {
         const k = t * 2.0;

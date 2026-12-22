@@ -1,5 +1,5 @@
 {
-  "version": "villa_trulli_v1010_veranda_piscina",
+  "version": "villa_trulli_v1011_planimetria_dwg",
   "generatedAt": "2026-12-17T11:18:11Z",
   "sceneOriginBlender": [
     -4.0,
@@ -17,7 +17,7 @@
   "depthEncoding": "rg16_linear",
   "startNodeId": "S01_Soglia_Veranda",
   "floorplan": {
-    "image": "floorplan.png",
+    "image": "floorplan.svg",
     "width": 600,
     "height": 1485,
     "boundsBlender": {
@@ -31,7 +31,84 @@
       "xmax": 8,
       "zmin": -29,
       "zmax": 23
-    }
+    },
+    "rooms": [
+      [
+        "Soggiorno",
+        414.3,
+        843.8
+      ],
+      [
+        "Pranzo",
+        278.6,
+        816.8
+      ],
+      [
+        "Cucina",
+        265.8,
+        972.8
+      ],
+      [
+        "Veranda",
+        414.3,
+        982.9
+      ],
+      [
+        "Garage",
+        124.3,
+        1015.2
+      ],
+      [
+        "Studio",
+        349.3,
+        667.7
+      ],
+      [
+        "Ingresso",
+        417.9,
+        737.6
+      ],
+      [
+        "Solarium",
+        370.0,
+        1265.1
+      ],
+      [
+        "Piscina",
+        357.1,
+        1464.3
+      ],
+      [
+        "Federica",
+        290.2,
+        503.5
+      ],
+      [
+        "Salone",
+        424.6,
+        390.3
+      ],
+      [
+        "Simone",
+        300.6,
+        423.3
+      ],
+      [
+        "Mamma",
+        301.6,
+        204.9
+      ],
+      [
+        "e pap\u00e0",
+        301.6,
+        227.9
+      ],
+      [
+        "Giuseppe",
+        462.5,
+        216.5
+      ]
+    ]
   },
   "nodes": [
     {
@@ -61,8 +138,11 @@
         "V03_Veranda_Tavolo"
       ],
       "depthUrl": "./tour_360/depths/P01_Veranda_Est_depth.png",
-      "panoUrl": "./tour_360/panos/P01_Veranda_Est.webp",
-      "panoMasterFile": "P01_Veranda_Est.png"
+      "panoUrl": "./tour_360/preview/P01_Veranda_Est.webp",
+      "panoMasterFile": "P01_Veranda_Est.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "P02_CorteEst_C4",
@@ -90,8 +170,11 @@
         "C4_03_Portale_Est"
       ],
       "depthUrl": "./tour_360/depths/P02_CorteEst_C4_depth.png",
-      "panoUrl": "./tour_360/panos/P02_CorteEst_C4.webp",
-      "panoMasterFile": "P02_CorteEst_C4.png"
+      "panoUrl": "./tour_360/preview/P02_CorteEst_C4.webp",
+      "panoMasterFile": "P02_CorteEst_C4.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "S01_Soglia_Veranda",
@@ -123,8 +206,11 @@
         "S03_Soggiorno_Arco"
       ],
       "depthUrl": "./tour_360/depths/S01_Soglia_Veranda_depth.png",
-      "panoUrl": "./tour_360/panos/S01_Soglia_Veranda.webp",
-      "panoMasterFile": "S01_Soglia_Veranda.png"
+      "panoUrl": "./tour_360/preview/S01_Soglia_Veranda.webp",
+      "panoMasterFile": "S01_Soglia_Veranda.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "S02_Soggiorno_Centro",
@@ -158,8 +244,11 @@
         "S03_Soggiorno_Arco"
       ],
       "depthUrl": "./tour_360/depths/S02_Soggiorno_Centro_depth.png",
-      "panoUrl": "./tour_360/panos/S02_Soggiorno_Centro.webp",
-      "panoMasterFile": "S02_Soggiorno_Centro.png"
+      "panoUrl": "./tour_360/preview/S02_Soggiorno_Centro.webp",
+      "panoMasterFile": "S02_Soggiorno_Centro.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "S03_Soggiorno_Arco",
@@ -192,8 +281,11 @@
         "S02_Soggiorno_Centro"
       ],
       "depthUrl": "./tour_360/depths/S03_Soggiorno_Arco_depth.png",
-      "panoUrl": "./tour_360/panos/S03_Soggiorno_Arco.webp",
-      "panoMasterFile": "S03_Soggiorno_Arco.png"
+      "panoUrl": "./tour_360/preview/S03_Soggiorno_Arco.webp",
+      "panoMasterFile": "S03_Soggiorno_Arco.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "PR01_Pranzo_Est",
@@ -225,8 +317,11 @@
         "S03_Soggiorno_Arco"
       ],
       "depthUrl": "./tour_360/depths/PR01_Pranzo_Est_depth.png",
-      "panoUrl": "./tour_360/panos/PR01_Pranzo_Est.webp",
-      "panoMasterFile": "PR01_Pranzo_Est.png"
+      "panoUrl": "./tour_360/preview/PR01_Pranzo_Est.webp",
+      "panoMasterFile": "PR01_Pranzo_Est.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "PR02_Pranzo_Tavola",
@@ -258,8 +353,11 @@
         "S03_Soggiorno_Arco"
       ],
       "depthUrl": "./tour_360/depths/PR02_Pranzo_Tavola_depth.png",
-      "panoUrl": "./tour_360/panos/PR02_Pranzo_Tavola.webp",
-      "panoMasterFile": "PR02_Pranzo_Tavola.png"
+      "panoUrl": "./tour_360/preview/PR02_Pranzo_Tavola.webp",
+      "panoMasterFile": "PR02_Pranzo_Tavola.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "PR03_Pranzo_Nord",
@@ -291,8 +389,11 @@
         "S03_Soggiorno_Arco"
       ],
       "depthUrl": "./tour_360/depths/PR03_Pranzo_Nord_depth.png",
-      "panoUrl": "./tour_360/panos/PR03_Pranzo_Nord.webp",
-      "panoMasterFile": "PR03_Pranzo_Nord.png"
+      "panoUrl": "./tour_360/preview/PR03_Pranzo_Nord.webp",
+      "panoMasterFile": "PR03_Pranzo_Nord.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "CU01_Cucina_Ingresso",
@@ -323,8 +424,11 @@
         "S02_Soggiorno_Centro"
       ],
       "depthUrl": "./tour_360/depths/CU01_Cucina_Ingresso_depth.png",
-      "panoUrl": "./tour_360/panos/CU01_Cucina_Ingresso.webp",
-      "panoMasterFile": "CU01_Cucina_Ingresso.png"
+      "panoUrl": "./tour_360/preview/CU01_Cucina_Ingresso.webp",
+      "panoMasterFile": "CU01_Cucina_Ingresso.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "CU02_Cucina_Isola",
@@ -351,8 +455,11 @@
         "CU01_Cucina_Ingresso"
       ],
       "depthUrl": "./tour_360/depths/CU02_Cucina_Isola_depth.png",
-      "panoUrl": "./tour_360/panos/CU02_Cucina_Isola.webp",
-      "panoMasterFile": "CU02_Cucina_Isola.png"
+      "panoUrl": "./tour_360/preview/CU02_Cucina_Isola.webp",
+      "panoMasterFile": "CU02_Cucina_Isola.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "IN01_Ingresso_Sud",
@@ -382,8 +489,11 @@
         "ST01_Studio"
       ],
       "depthUrl": "./tour_360/depths/IN01_Ingresso_Sud_depth.png",
-      "panoUrl": "./tour_360/panos/IN01_Ingresso_Sud.webp",
-      "panoMasterFile": "IN01_Ingresso_Sud.png"
+      "panoUrl": "./tour_360/preview/IN01_Ingresso_Sud.webp",
+      "panoMasterFile": "IN01_Ingresso_Sud.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "IN02_Ingresso_Scalini",
@@ -412,8 +522,11 @@
         "S03_Soggiorno_Arco"
       ],
       "depthUrl": "./tour_360/depths/IN02_Ingresso_Scalini_depth.png",
-      "panoUrl": "./tour_360/panos/IN02_Ingresso_Scalini.webp",
-      "panoMasterFile": "IN02_Ingresso_Scalini.png"
+      "panoUrl": "./tour_360/preview/IN02_Ingresso_Scalini.webp",
+      "panoMasterFile": "IN02_Ingresso_Scalini.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "ST01_Studio",
@@ -421,7 +534,7 @@
       "category": "giorno",
       "isPortal": false,
       "linkedPresetId": null,
-      "photoId": "14_Interno_Ingresso_Trulli",
+      "photoId": null,
       "blenderPos": [
         -4.95,
         15.6,
@@ -440,71 +553,78 @@
         "IN01_Ingresso_Sud"
       ],
       "depthUrl": "./tour_360/depths/ST01_Studio_depth.png",
-      "panoUrl": "./tour_360/panos/ST01_Studio.webp",
-      "panoMasterFile": "ST01_Studio.png"
+      "panoUrl": "./tour_360/preview/ST01_Studio.webp",
+      "panoMasterFile": "ST01_Studio.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C1_01_Trullo_Hub",
-      "label": "Disimpegno Trullo C1",
+      "label": "Trullo d\u2019ingresso",
       "category": "giorno",
       "isPortal": false,
       "linkedPresetId": null,
       "photoId": "14_Interno_Ingresso_Trulli",
       "blenderPos": [
-        -2.95,
-        20.85,
-        1.5935
+        -2.765,
+        19.91171,
+        1.584
       ],
       "floorZBlender": 0.1135,
       "posThree": [
-        1.05,
-        1.5935,
-        -9.85
+        1.235,
+        1.584,
+        -8.91171
       ],
       "floorYThree": 0.1135,
       "defaultYawDeg": 8.9,
       "clearanceM": 0.728,
       "neighbors": [
-        "B13_01_Soglia",
-        "C3_01_Ingresso",
+        "IN02_Ingresso_Scalini",
         "C4_01_Ingresso_Sud",
-        "C4_02_Salone_Centro",
-        "IN02_Ingresso_Scalini"
+        "C4_02_Salone_Centro"
       ],
       "depthUrl": "./tour_360/depths/C1_01_Trullo_Hub_depth.png",
-      "panoUrl": "./tour_360/panos/C1_01_Trullo_Hub.webp",
-      "panoMasterFile": "C1_01_Trullo_Hub.png"
+      "panoUrl": "./tour_360/preview/C1_01_Trullo_Hub.webp",
+      "panoMasterFile": "C1_01_Trullo_Hub.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C4_01_Ingresso_Sud",
-      "label": "Salone C4 \u00b7 Arco Sud",
+      "label": "Trullo di passaggio \u00b7 Verso il salone",
       "category": "giorno",
       "isPortal": false,
       "linkedPresetId": null,
       "photoId": "15_Interno_Salone_Camino_Trulli_C4",
       "blenderPos": [
-        -2.55,
-        23.45,
-        1.5825
+        -2.23737,
+        22.66337,
+        1.584
       ],
       "floorZBlender": 0.1025,
       "posThree": [
-        1.45,
-        1.5825,
-        -12.45
+        1.76263,
+        1.584,
+        -11.66337
       ],
       "floorYThree": 0.1025,
       "defaultYawDeg": -4.7,
       "clearanceM": 0.683,
       "neighbors": [
         "C1_01_Trullo_Hub",
+        "C3_01_Ingresso",
         "C4_02_Salone_Centro",
-        "C4_03_Portale_Est",
-        "C5_01_Ingresso"
+        "C4_03_Portale_Est"
       ],
       "depthUrl": "./tour_360/depths/C4_01_Ingresso_Sud_depth.png",
-      "panoUrl": "./tour_360/panos/C4_01_Ingresso_Sud.webp",
-      "panoMasterFile": "C4_01_Ingresso_Sud.png"
+      "panoUrl": "./tour_360/preview/C4_01_Ingresso_Sud.webp",
+      "panoMasterFile": "C4_01_Ingresso_Sud.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C4_02_Salone_Centro",
@@ -514,30 +634,32 @@
       "linkedPresetId": "Int_C4_01_HeroHearth",
       "photoId": "15_Interno_Salone_Camino_Trulli_C4",
       "blenderPos": [
-        -1.6,
-        24.85,
-        1.594
+        -1.60388,
+        24.84706,
+        1.584
       ],
       "floorZBlender": 0.114,
       "posThree": [
-        2.4,
-        1.594,
-        -13.85
+        2.39612,
+        1.584,
+        -13.84706
       ],
       "floorYThree": 0.114,
       "defaultYawDeg": -47.5,
       "clearanceM": 0.898,
       "neighbors": [
-        "C1_01_Trullo_Hub",
         "C4_01_Ingresso_Sud",
         "C4_03_Portale_Est",
-        "C5_01_Ingresso",
         "DN01_Disimpegno_Sud",
+        "C1_01_Trullo_Hub",
         "P02_CorteEst_C4"
       ],
       "depthUrl": "./tour_360/depths/C4_02_Salone_Centro_depth.png",
-      "panoUrl": "./tour_360/panos/C4_02_Salone_Centro.webp",
-      "panoMasterFile": "C4_02_Salone_Centro.png"
+      "panoUrl": "./tour_360/preview/C4_02_Salone_Centro.webp",
+      "panoMasterFile": "C4_02_Salone_Centro.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C4_03_Portale_Est",
@@ -547,28 +669,31 @@
       "linkedPresetId": null,
       "photoId": "15_Interno_Salone_Camino_Trulli_C4",
       "blenderPos": [
-        -0.3299,
-        25.345,
-        1.54
+        -0.50677,
+        25.42676,
+        1.584
       ],
       "floorZBlender": 0.06,
       "posThree": [
-        3.6701,
-        1.54,
-        -14.345
+        3.49323,
+        1.584,
+        -14.42676
       ],
       "floorYThree": 0.06,
       "defaultYawDeg": -82.7,
       "clearanceM": 0.436,
       "neighbors": [
-        "C4_01_Ingresso_Sud",
         "C4_02_Salone_Centro",
+        "C4_01_Ingresso_Sud",
         "DN01_Disimpegno_Sud",
         "P02_CorteEst_C4"
       ],
       "depthUrl": "./tour_360/depths/C4_03_Portale_Est_depth.png",
-      "panoUrl": "./tour_360/panos/C4_03_Portale_Est.webp",
-      "panoMasterFile": "C4_03_Portale_Est.png"
+      "panoUrl": "./tour_360/preview/C4_03_Portale_Est.webp",
+      "panoMasterFile": "C4_03_Portale_Est.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C3_01_Ingresso",
@@ -578,27 +703,30 @@
       "linkedPresetId": "Int_C3_01_HeroNE",
       "photoId": "17_Camera_Matrimoniale_C3",
       "blenderPos": [
-        -5.90793,
-        21.22143,
+        -5.23272,
+        23.24681,
         1.584
       ],
       "floorZBlender": 0.1035,
       "posThree": [
-        -1.90793,
+        -1.23272,
         1.584,
-        -10.22143
+        -12.24681
       ],
       "floorYThree": 0.1035,
       "defaultYawDeg": -98.4,
       "clearanceM": 0.369,
       "neighbors": [
-        "B13_01_Soglia",
-        "C1_01_Trullo_Hub",
-        "C3_02_Camera_Centro"
+        "C4_01_Ingresso_Sud",
+        "C3_02_Camera_Centro",
+        "B13_01_Soglia"
       ],
       "depthUrl": "./tour_360/depths/C3_01_Ingresso_depth.png",
-      "panoUrl": "./tour_360/panos/C3_01_Ingresso.webp",
-      "panoMasterFile": "C3_01_Ingresso.png"
+      "panoUrl": "./tour_360/preview/C3_01_Ingresso.webp",
+      "panoMasterFile": "C3_01_Ingresso.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C3_02_Camera_Centro",
@@ -608,27 +736,29 @@
       "linkedPresetId": null,
       "photoId": "17_Camera_Matrimoniale_C3",
       "blenderPos": [
-        -6.36465,
-        22.51504,
+        -6.01331,
+        21.63028,
         1.584
       ],
       "floorZBlender": 0.114,
       "posThree": [
-        -2.36465,
+        -2.01331,
         1.584,
-        -11.51504
+        -10.63028
       ],
       "floorYThree": 0.114,
       "defaultYawDeg": -76.8,
       "clearanceM": 0.889,
       "neighbors": [
-        "B13_01_Soglia",
-        "B13_02_Bagno_R13",
-        "C3_01_Ingresso"
+        "C3_01_Ingresso",
+        "B13_01_Soglia"
       ],
       "depthUrl": "./tour_360/depths/C3_02_Camera_Centro_depth.png",
-      "panoUrl": "./tour_360/panos/C3_02_Camera_Centro.webp",
-      "panoMasterFile": "C3_02_Camera_Centro.png"
+      "panoUrl": "./tour_360/preview/C3_02_Camera_Centro.webp",
+      "panoMasterFile": "C3_02_Camera_Centro.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "B13_01_Soglia",
@@ -638,28 +768,30 @@
       "linkedPresetId": null,
       "photoId": "22_Bagno_EnSuite_483",
       "blenderPos": [
-        -7.45,
-        20.8,
-        1.5824
+        -7.45498,
+        20.37033,
+        1.584
       ],
       "floorZBlender": 0.1024,
       "posThree": [
-        -3.45,
-        1.5824,
-        -9.8
+        -3.45498,
+        1.584,
+        -9.37033
       ],
       "floorYThree": 0.1024,
       "defaultYawDeg": -169.4,
       "clearanceM": 0.517,
       "neighbors": [
-        "B13_02_Bagno_R13",
-        "C1_01_Trullo_Hub",
+        "C3_02_Camera_Centro",
         "C3_01_Ingresso",
-        "C3_02_Camera_Centro"
+        "B13_02_Bagno_R13"
       ],
       "depthUrl": "./tour_360/depths/B13_01_Soglia_depth.png",
-      "panoUrl": "./tour_360/panos/B13_01_Soglia.webp",
-      "panoMasterFile": "B13_01_Soglia.png"
+      "panoUrl": "./tour_360/preview/B13_01_Soglia.webp",
+      "panoMasterFile": "B13_01_Soglia.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "B13_02_Bagno_R13",
@@ -669,26 +801,29 @@
       "linkedPresetId": "Int_Bath13_01_Hero",
       "photoId": "22_Bagno_EnSuite_483",
       "blenderPos": [
-        -7.7,
-        19.6,
-        1.5838
+        -7.79398,
+        19.67855,
+        1.584
       ],
       "floorZBlender": 0.1038,
       "posThree": [
-        -3.7,
-        1.5838,
-        -8.6
+        -3.79398,
+        1.584,
+        -8.67855
       ],
       "floorYThree": 0.1038,
       "defaultYawDeg": -90.0,
       "clearanceM": 0.566,
       "neighbors": [
         "B13_01_Soglia",
-        "C3_02_Camera_Centro"
+        "C3_01_Ingresso"
       ],
       "depthUrl": "./tour_360/depths/B13_02_Bagno_R13_depth.png",
-      "panoUrl": "./tour_360/panos/B13_02_Bagno_R13.webp",
-      "panoMasterFile": "B13_02_Bagno_R13.png"
+      "panoUrl": "./tour_360/preview/B13_02_Bagno_R13.webp",
+      "panoMasterFile": "B13_02_Bagno_R13.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C5_01_Ingresso",
@@ -698,28 +833,30 @@
       "linkedPresetId": "Int_C5_01_HeroSE",
       "photoId": "18_Camera_Matrimoniale_C5",
       "blenderPos": [
-        -4.97266,
-        27.7104,
+        -5.00381,
+        27.60572,
         1.584
       ],
       "floorZBlender": 0.1036,
       "posThree": [
-        -0.97266,
+        -1.00381,
         1.584,
-        -16.7104
+        -16.60572
       ],
       "floorYThree": 0.1036,
       "defaultYawDeg": -62.2,
       "clearanceM": 0.523,
       "neighbors": [
-        "C4_01_Ingresso_Sud",
-        "C4_02_Salone_Centro",
+        "DN02_Disimpegno_Nord",
         "C5_02_Camera_Centro",
-        "DN02_Disimpegno_Nord"
+        "C5_03_Soglia_Bagno"
       ],
       "depthUrl": "./tour_360/depths/C5_01_Ingresso_depth.png",
-      "panoUrl": "./tour_360/panos/C5_01_Ingresso.webp",
-      "panoMasterFile": "C5_01_Ingresso.png"
+      "panoUrl": "./tour_360/preview/C5_01_Ingresso.webp",
+      "panoMasterFile": "C5_01_Ingresso.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C5_02_Camera_Centro",
@@ -729,44 +866,81 @@
       "linkedPresetId": null,
       "photoId": "18_Camera_Matrimoniale_C5",
       "blenderPos": [
-        -5.72112,
-        25.92955,
+        -5.50723,
+        26.07959,
         1.584
       ],
       "floorZBlender": 0.1,
       "posThree": [
-        -1.72112,
+        -1.50723,
         1.584,
-        -14.92955
+        -15.07959
       ],
       "floorYThree": 0.1,
       "defaultYawDeg": -59.6,
       "clearanceM": 0.85,
       "neighbors": [
         "C5_01_Ingresso",
+        "C5_03_Soglia_Bagno",
         "DN02_Disimpegno_Nord"
       ],
       "depthUrl": "./tour_360/depths/C5_02_Camera_Centro_depth.png",
-      "panoUrl": "./tour_360/panos/C5_02_Camera_Centro.webp",
-      "panoMasterFile": "C5_02_Camera_Centro.png"
+      "panoUrl": "./tour_360/preview/C5_02_Camera_Centro.webp",
+      "panoMasterFile": "C5_02_Camera_Centro.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
+    },
+    {
+      "id": "C5_03_Soglia_Bagno",
+      "label": "Camera di Simone \u00b7 Verso il bagno",
+      "category": "camere",
+      "isPortal": false,
+      "linkedPresetId": "Int_C5_01_HeroSE",
+      "photoId": "18_Camera_Matrimoniale_C5",
+      "blenderPos": [
+        -6.86363,
+        28.10348,
+        1.584
+      ],
+      "floorZBlender": 0.1036,
+      "posThree": [
+        -2.86363,
+        1.584,
+        -17.10348
+      ],
+      "floorYThree": 0.1036,
+      "defaultYawDeg": -62.2,
+      "clearanceM": 0.523,
+      "neighbors": [
+        "C5_01_Ingresso",
+        "C5_02_Camera_Centro",
+        "B18_01_BagnoSpa_Ingr"
+      ],
+      "depthUrl": "./tour_360/depths/C5_03_Soglia_Bagno_depth.png",
+      "panoUrl": "./tour_360/preview/C5_03_Soglia_Bagno.webp",
+      "panoMasterFile": "C5_03_Soglia_Bagno.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "DN01_Disimpegno_Sud",
-      "label": "Passaggio Ala Notte",
+      "label": "Trullo dell\u2019ala notte",
       "category": "giorno",
       "isPortal": false,
       "linkedPresetId": null,
-      "photoId": "15_Interno_Salone_Camino_Trulli_C4",
+      "photoId": null,
       "blenderPos": [
-        -2.75,
-        28.45,
-        1.5829
+        -1.17914,
+        28.62765,
+        1.584
       ],
       "floorZBlender": 0.1029,
       "posThree": [
-        1.25,
-        1.5829,
-        -17.45
+        2.82086,
+        1.584,
+        -17.62765
       ],
       "floorYThree": 0.1029,
       "defaultYawDeg": -25.8,
@@ -775,106 +949,111 @@
         "C4_02_Salone_Centro",
         "C4_03_Portale_Est",
         "C7_01_Ingresso",
-        "C7_02_Camera_Centro",
         "DN02_Disimpegno_Nord"
       ],
       "depthUrl": "./tour_360/depths/DN01_Disimpegno_Sud_depth.png",
-      "panoUrl": "./tour_360/panos/DN01_Disimpegno_Sud.webp",
-      "panoMasterFile": "DN01_Disimpegno_Sud.png"
+      "panoUrl": "./tour_360/preview/DN01_Disimpegno_Sud.webp",
+      "panoMasterFile": "DN01_Disimpegno_Sud.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "DN02_Disimpegno_Nord",
-      "label": "Disimpegno Nord",
+      "label": "Disimpegno delle camere",
       "category": "giorno",
       "isPortal": false,
       "linkedPresetId": null,
-      "photoId": "21_Bagno_Spa_Principale_720",
+      "photoId": null,
       "blenderPos": [
-        -3.9137,
-        29.64,
-        1.5824
+        -4.38878,
+        29.61923,
+        1.584
       ],
       "floorZBlender": 0.1024,
       "posThree": [
-        0.0863,
-        1.5824,
-        -18.64
+        -0.38878,
+        1.584,
+        -18.61923
       ],
       "floorYThree": 0.1024,
       "defaultYawDeg": -80.7,
       "clearanceM": 0.458,
       "neighbors": [
-        "B18_01_BagnoSpa_Ingr",
-        "B18_02_BagnoSpa_Doccia",
+        "DN01_Disimpegno_Sud",
         "C5_01_Ingresso",
-        "C5_02_Camera_Centro",
-        "C7_01_Ingresso",
         "C8_01_Ingresso",
-        "C8_02_Master_Centro",
-        "C8_03_Lato_Nord",
-        "DN01_Disimpegno_Sud"
+        "C5_02_Camera_Centro"
       ],
       "depthUrl": "./tour_360/depths/DN02_Disimpegno_Nord_depth.png",
-      "panoUrl": "./tour_360/panos/DN02_Disimpegno_Nord.webp",
-      "panoMasterFile": "DN02_Disimpegno_Nord.png"
+      "panoUrl": "./tour_360/preview/DN02_Disimpegno_Nord.webp",
+      "panoMasterFile": "DN02_Disimpegno_Nord.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "B18_01_BagnoSpa_Ingr",
-      "label": "Bagno Spa Principale",
+      "label": "Bagno di Simone",
       "category": "bagni",
       "isPortal": false,
       "linkedPresetId": "Int_Bath18_01_Hero",
       "photoId": "21_Bagno_Spa_Principale_720",
       "blenderPos": [
-        -5.75,
-        29.88,
-        1.5838
+        -6.60019,
+        29.2537,
+        1.584
       ],
       "floorZBlender": 0.1038,
       "posThree": [
-        -1.75,
-        1.5838,
-        -18.88
+        -2.60019,
+        1.584,
+        -18.2537
       ],
       "floorYThree": 0.1038,
       "defaultYawDeg": -82.1,
       "clearanceM": 0.568,
       "neighbors": [
-        "B18_02_BagnoSpa_Doccia",
-        "DN02_Disimpegno_Nord"
+        "C5_03_Soglia_Bagno",
+        "B18_02_BagnoSpa_Doccia"
       ],
       "depthUrl": "./tour_360/depths/B18_01_BagnoSpa_Ingr_depth.png",
-      "panoUrl": "./tour_360/panos/B18_01_BagnoSpa_Ingr.webp",
-      "panoMasterFile": "B18_01_BagnoSpa_Ingr.png"
+      "panoUrl": "./tour_360/preview/B18_01_BagnoSpa_Ingr.webp",
+      "panoMasterFile": "B18_01_BagnoSpa_Ingr.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "B18_02_BagnoSpa_Doccia",
-      "label": "Bagno Spa \u00b7 Doccia & Nicchia",
+      "label": "Bagno di Simone \u00b7 Doccia e finestra",
       "category": "bagni",
       "isPortal": false,
       "linkedPresetId": null,
       "photoId": "21_Bagno_Spa_Principale_720",
       "blenderPos": [
-        -7.15,
-        30.05,
-        1.5838
+        -7.30897,
+        30.08286,
+        1.584
       ],
       "floorZBlender": 0.1038,
       "posThree": [
-        -3.15,
-        1.5838,
-        -19.05
+        -3.30897,
+        1.584,
+        -19.08286
       ],
       "floorYThree": 0.1038,
       "defaultYawDeg": -82.1,
       "clearanceM": 0.475,
       "neighbors": [
-        "B18_01_BagnoSpa_Ingr",
-        "DN02_Disimpegno_Nord"
+        "B18_01_BagnoSpa_Ingr"
       ],
       "depthUrl": "./tour_360/depths/B18_02_BagnoSpa_Doccia_depth.png",
-      "panoUrl": "./tour_360/panos/B18_02_BagnoSpa_Doccia.webp",
-      "panoMasterFile": "B18_02_BagnoSpa_Doccia.png"
+      "panoUrl": "./tour_360/preview/B18_02_BagnoSpa_Doccia.webp",
+      "panoMasterFile": "B18_02_BagnoSpa_Doccia.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C8_01_Ingresso",
@@ -884,29 +1063,31 @@
       "linkedPresetId": "Int_C8_01_HeroSE",
       "photoId": "16_Camera_Master_Suite_C8",
       "blenderPos": [
-        -4.05,
-        31.65,
-        1.58
+        -4.00218,
+        31.53118,
+        1.584
       ],
       "floorZBlender": 0.1,
       "posThree": [
-        -0.05,
-        1.58,
-        -20.65
+        -0.00218,
+        1.584,
+        -20.53118
       ],
       "floorYThree": 0.1,
       "defaultYawDeg": -52.0,
       "clearanceM": 0.591,
       "neighbors": [
-        "B22_01_BagnoMaster_Ingr",
+        "DN02_Disimpegno_Nord",
         "C8_02_Master_Centro",
         "C8_03_Lato_Nord",
-        "DN02_Disimpegno_Nord",
         "GR01_Guardaroba"
       ],
       "depthUrl": "./tour_360/depths/C8_01_Ingresso_depth.png",
-      "panoUrl": "./tour_360/panos/C8_01_Ingresso.webp",
-      "panoMasterFile": "C8_01_Ingresso.png"
+      "panoUrl": "./tour_360/preview/C8_01_Ingresso.webp",
+      "panoMasterFile": "C8_01_Ingresso.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C8_02_Master_Centro",
@@ -916,29 +1097,30 @@
       "linkedPresetId": null,
       "photoId": "16_Camera_Master_Suite_C8",
       "blenderPos": [
-        -5.25,
-        32.85,
-        1.58
+        -4.47242,
+        32.61347,
+        1.584
       ],
       "floorZBlender": 0.1,
       "posThree": [
-        -1.25,
-        1.58,
-        -21.85
+        -0.47242,
+        1.584,
+        -21.61347
       ],
       "floorYThree": 0.1,
       "defaultYawDeg": -58.5,
       "clearanceM": 0.852,
       "neighbors": [
-        "B22_01_BagnoMaster_Ingr",
         "C8_01_Ingresso",
         "C8_03_Lato_Nord",
-        "DN02_Disimpegno_Nord",
         "GR01_Guardaroba"
       ],
       "depthUrl": "./tour_360/depths/C8_02_Master_Centro_depth.png",
-      "panoUrl": "./tour_360/panos/C8_02_Master_Centro.webp",
-      "panoMasterFile": "C8_02_Master_Centro.png"
+      "panoUrl": "./tour_360/preview/C8_02_Master_Centro.webp",
+      "panoMasterFile": "C8_02_Master_Centro.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C8_03_Lato_Nord",
@@ -948,30 +1130,31 @@
       "linkedPresetId": null,
       "photoId": "16_Camera_Master_Suite_C8",
       "blenderPos": [
-        -4.78929,
-        33.72938,
+        -4.41064,
+        33.7791,
         1.584
       ],
       "floorZBlender": 0.114,
       "posThree": [
-        -0.78929,
+        -0.41064,
         1.584,
-        -22.72938
+        -22.7791
       ],
       "floorYThree": 0.114,
       "defaultYawDeg": 0.0,
       "clearanceM": 0.503,
       "neighbors": [
-        "B22_01_BagnoMaster_Ingr",
-        "B22_02_BagnoMaster_Centro",
-        "C8_01_Ingresso",
         "C8_02_Master_Centro",
-        "DN02_Disimpegno_Nord",
-        "GR01_Guardaroba"
+        "C8_01_Ingresso",
+        "GR01_Guardaroba",
+        "B22_01_BagnoMaster_Ingr"
       ],
       "depthUrl": "./tour_360/depths/C8_03_Lato_Nord_depth.png",
-      "panoUrl": "./tour_360/panos/C8_03_Lato_Nord.webp",
-      "panoMasterFile": "C8_03_Lato_Nord.png"
+      "panoUrl": "./tour_360/preview/C8_03_Lato_Nord.webp",
+      "panoMasterFile": "C8_03_Lato_Nord.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "GR01_Guardaroba",
@@ -981,27 +1164,30 @@
       "linkedPresetId": "Int_Guard_01_Entry",
       "photoId": "20_Guardaroba_Master_R23",
       "blenderPos": [
-        -3.55,
-        34.95,
-        1.5827
+        -3.54319,
+        35.27315,
+        1.584
       ],
       "floorZBlender": 0.1027,
       "posThree": [
-        0.45,
-        1.5827,
-        -23.95
+        0.45681,
+        1.584,
+        -24.27315
       ],
       "floorYThree": 0.1027,
       "defaultYawDeg": 5.1,
       "clearanceM": 0.43,
       "neighbors": [
-        "C8_01_Ingresso",
+        "C8_03_Lato_Nord",
         "C8_02_Master_Centro",
-        "C8_03_Lato_Nord"
+        "C8_01_Ingresso"
       ],
       "depthUrl": "./tour_360/depths/GR01_Guardaroba_depth.png",
-      "panoUrl": "./tour_360/panos/GR01_Guardaroba.webp",
-      "panoMasterFile": "GR01_Guardaroba.png"
+      "panoUrl": "./tour_360/preview/GR01_Guardaroba.webp",
+      "panoMasterFile": "GR01_Guardaroba.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "B22_01_BagnoMaster_Ingr",
@@ -1011,28 +1197,29 @@
       "linkedPresetId": "Int_Bath22_01_Hero",
       "photoId": "23_Bagno_Master_Suite_690",
       "blenderPos": [
-        -5.85,
-        35.65,
-        1.5838
+        -5.50388,
+        35.67091,
+        1.584
       ],
       "floorZBlender": 0.1038,
       "posThree": [
-        -1.85,
-        1.5838,
-        -24.65
+        -1.50388,
+        1.584,
+        -24.67091
       ],
       "floorYThree": 0.1038,
       "defaultYawDeg": 20.6,
       "clearanceM": 0.448,
       "neighbors": [
-        "B22_02_BagnoMaster_Centro",
-        "C8_01_Ingresso",
-        "C8_02_Master_Centro",
-        "C8_03_Lato_Nord"
+        "C8_03_Lato_Nord",
+        "B22_02_BagnoMaster_Centro"
       ],
       "depthUrl": "./tour_360/depths/B22_01_BagnoMaster_Ingr_depth.png",
-      "panoUrl": "./tour_360/panos/B22_01_BagnoMaster_Ingr.webp",
-      "panoMasterFile": "B22_01_BagnoMaster_Ingr.png"
+      "panoUrl": "./tour_360/preview/B22_01_BagnoMaster_Ingr.webp",
+      "panoMasterFile": "B22_01_BagnoMaster_Ingr.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "B22_02_BagnoMaster_Centro",
@@ -1042,26 +1229,28 @@
       "linkedPresetId": null,
       "photoId": "23_Bagno_Master_Suite_690",
       "blenderPos": [
-        -5.55,
-        36.7,
-        1.5838
+        -5.91476,
+        36.8422,
+        1.584
       ],
       "floorZBlender": 0.1038,
       "posThree": [
-        -1.55,
-        1.5838,
-        -25.7
+        -1.91476,
+        1.584,
+        -25.8422
       ],
       "floorYThree": 0.1038,
       "defaultYawDeg": -103.5,
       "clearanceM": 0.455,
       "neighbors": [
-        "B22_01_BagnoMaster_Ingr",
-        "C8_03_Lato_Nord"
+        "B22_01_BagnoMaster_Ingr"
       ],
       "depthUrl": "./tour_360/depths/B22_02_BagnoMaster_Centro_depth.png",
-      "panoUrl": "./tour_360/panos/B22_02_BagnoMaster_Centro.webp",
-      "panoMasterFile": "B22_02_BagnoMaster_Centro.png"
+      "panoUrl": "./tour_360/preview/B22_02_BagnoMaster_Centro.webp",
+      "panoMasterFile": "B22_02_BagnoMaster_Centro.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C7_01_Ingresso",
@@ -1071,29 +1260,30 @@
       "linkedPresetId": null,
       "photoId": "19_Camera_Matrimoniale_C7",
       "blenderPos": [
-        -1.525,
-        30.7799,
-        1.5825
+        -1.03318,
+        30.56393,
+        1.584
       ],
       "floorZBlender": 0.1025,
       "posThree": [
-        2.475,
-        1.5825,
-        -19.7799
+        2.96682,
+        1.584,
+        -19.56393
       ],
       "floorYThree": 0.1025,
       "defaultYawDeg": 19.7,
       "clearanceM": 0.433,
       "neighbors": [
-        "B24_01_BagnoOspiti_Ingr",
-        "C7_02_Camera_Centro",
-        "C7_03_Lato_Nord",
         "DN01_Disimpegno_Sud",
-        "DN02_Disimpegno_Nord"
+        "C7_02_Camera_Centro",
+        "C7_03_Lato_Nord"
       ],
       "depthUrl": "./tour_360/depths/C7_01_Ingresso_depth.png",
-      "panoUrl": "./tour_360/panos/C7_01_Ingresso.webp",
-      "panoMasterFile": "C7_01_Ingresso.png"
+      "panoUrl": "./tour_360/preview/C7_01_Ingresso.webp",
+      "panoMasterFile": "C7_01_Ingresso.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C7_02_Camera_Centro",
@@ -1103,28 +1293,29 @@
       "linkedPresetId": "Int_C7_01_HeroSE",
       "photoId": "19_Camera_Matrimoniale_C7",
       "blenderPos": [
-        -0.42415,
-        31.31492,
+        -0.35909,
+        31.31233,
         1.584
       ],
       "floorZBlender": 0.114,
       "posThree": [
-        3.57585,
+        3.64091,
         1.584,
-        -20.31492
+        -20.31233
       ],
       "floorYThree": 0.114,
       "defaultYawDeg": -48.6,
       "clearanceM": 0.756,
       "neighbors": [
-        "B24_01_BagnoOspiti_Ingr",
         "C7_01_Ingresso",
-        "C7_03_Lato_Nord",
-        "DN01_Disimpegno_Sud"
+        "C7_03_Lato_Nord"
       ],
       "depthUrl": "./tour_360/depths/C7_02_Camera_Centro_depth.png",
-      "panoUrl": "./tour_360/panos/C7_02_Camera_Centro.webp",
-      "panoMasterFile": "C7_02_Camera_Centro.png"
+      "panoUrl": "./tour_360/preview/C7_02_Camera_Centro.webp",
+      "panoMasterFile": "C7_02_Camera_Centro.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "C7_03_Lato_Nord",
@@ -1134,28 +1325,31 @@
       "linkedPresetId": null,
       "photoId": "19_Camera_Matrimoniale_C7",
       "blenderPos": [
-        -1.15,
-        33.15,
-        1.58
+        -1.40114,
+        33.70537,
+        1.584
       ],
       "floorZBlender": 0.1,
       "posThree": [
-        2.85,
-        1.58,
-        -22.15
+        2.59886,
+        1.584,
+        -22.70537
       ],
       "floorYThree": 0.1,
       "defaultYawDeg": 4.7,
       "clearanceM": 0.88,
       "neighbors": [
-        "B24_01_BagnoOspiti_Ingr",
-        "B24_02_BagnoOspiti_Centro",
+        "C7_02_Camera_Centro",
         "C7_01_Ingresso",
-        "C7_02_Camera_Centro"
+        "B24_01_BagnoOspiti_Ingr",
+        "B24_02_BagnoOspiti_Centro"
       ],
       "depthUrl": "./tour_360/depths/C7_03_Lato_Nord_depth.png",
-      "panoUrl": "./tour_360/panos/C7_03_Lato_Nord.webp",
-      "panoMasterFile": "C7_03_Lato_Nord.png"
+      "panoUrl": "./tour_360/preview/C7_03_Lato_Nord.webp",
+      "panoMasterFile": "C7_03_Lato_Nord.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "B24_01_BagnoOspiti_Ingr",
@@ -1165,28 +1359,29 @@
       "linkedPresetId": "Int_Bath24_01_Hero",
       "photoId": "24_Bagno_Ospiti_WC_497",
       "blenderPos": [
-        -1.05,
-        34.65,
-        1.5838
+        -1.2166,
+        35.01728,
+        1.584
       ],
       "floorZBlender": 0.1038,
       "posThree": [
-        2.95,
-        1.5838,
-        -23.65
+        2.7834,
+        1.584,
+        -24.01728
       ],
       "floorYThree": 0.1038,
       "defaultYawDeg": 23.2,
       "clearanceM": 0.424,
       "neighbors": [
-        "B24_02_BagnoOspiti_Centro",
-        "C7_01_Ingresso",
-        "C7_02_Camera_Centro",
-        "C7_03_Lato_Nord"
+        "C7_03_Lato_Nord",
+        "B24_02_BagnoOspiti_Centro"
       ],
       "depthUrl": "./tour_360/depths/B24_01_BagnoOspiti_Ingr_depth.png",
-      "panoUrl": "./tour_360/panos/B24_01_BagnoOspiti_Ingr.webp",
-      "panoMasterFile": "B24_01_BagnoOspiti_Ingr.png"
+      "panoUrl": "./tour_360/preview/B24_01_BagnoOspiti_Ingr.webp",
+      "panoMasterFile": "B24_01_BagnoOspiti_Ingr.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "B24_02_BagnoOspiti_Centro",
@@ -1196,15 +1391,15 @@
       "linkedPresetId": null,
       "photoId": "24_Bagno_Ospiti_WC_497",
       "blenderPos": [
-        -0.85,
-        35.75,
-        1.5838
+        -0.92398,
+        35.69916,
+        1.584
       ],
       "floorZBlender": 0.1038,
       "posThree": [
-        3.15,
-        1.5838,
-        -24.75
+        3.07602,
+        1.584,
+        -24.69916
       ],
       "floorYThree": 0.1038,
       "defaultYawDeg": -66.8,
@@ -1214,8 +1409,11 @@
         "C7_03_Lato_Nord"
       ],
       "depthUrl": "./tour_360/depths/B24_02_BagnoOspiti_Centro_depth.png",
-      "panoUrl": "./tour_360/panos/B24_02_BagnoOspiti_Centro.webp",
-      "panoMasterFile": "B24_02_BagnoOspiti_Centro.png"
+      "panoUrl": "./tour_360/preview/B24_02_BagnoOspiti_Centro.webp",
+      "panoMasterFile": "B24_02_BagnoOspiti_Centro.png",
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "V03_Veranda_Tavolo",
@@ -1231,7 +1429,7 @@
         "P01_Veranda_Est",
         "V02_Veranda_Angolo"
       ],
-      "panoUrl": "./tour_360/panos/V03_Veranda_Tavolo.webp",
+      "panoUrl": "./tour_360/preview/V03_Veranda_Tavolo.webp",
       "depthUrl": "./tour_360/depths/V03_Veranda_Tavolo_depth.png",
       "blenderPos": [
         -1.8,
@@ -1242,7 +1440,10 @@
         2.2,
         1.0,
         6.6
-      ]
+      ],
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "V02_Veranda_Angolo",
@@ -1259,7 +1460,7 @@
         "V01_Veranda_Salotto",
         "V04_Solarium_Piscina"
       ],
-      "panoUrl": "./tour_360/panos/V02_Veranda_Angolo.webp",
+      "panoUrl": "./tour_360/preview/V02_Veranda_Angolo.webp",
       "depthUrl": "./tour_360/depths/V02_Veranda_Angolo_depth.png",
       "blenderPos": [
         -2.85,
@@ -1270,7 +1471,10 @@
         1.15,
         1.0,
         9.35
-      ]
+      ],
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "V01_Veranda_Salotto",
@@ -1287,7 +1491,7 @@
         "GAR01_Soglia",
         "V04_Solarium_Piscina"
       ],
-      "panoUrl": "./tour_360/panos/V01_Veranda_Salotto.webp",
+      "panoUrl": "./tour_360/preview/V01_Veranda_Salotto.webp",
       "depthUrl": "./tour_360/depths/V01_Veranda_Salotto_depth.png",
       "blenderPos": [
         -7.4,
@@ -1298,7 +1502,10 @@
         -3.4,
         1.02,
         9.95
-      ]
+      ],
+      "preview": true,
+      "panoWidth": 1536,
+      "panoHeight": 768
     },
     {
       "id": "V04_Solarium_Piscina",

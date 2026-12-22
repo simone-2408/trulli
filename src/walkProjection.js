@@ -33,7 +33,8 @@ function sampleView({ origin, pano, depth, level }) {
   return { rgb: pano.sample(uv).rgb, weight };
 }
 
-function nodeMaterial(base, views, balance, tint, glass) {
+function nodeMaterial(base, views, balance, tint) {
+  const glass = base.transparent;
   const mat = new MeshBasicNodeMaterial({
     side: THREE.DoubleSide, toneMapped: false, transparent: glass, depthWrite: !glass,
     map: base.map,
@@ -48,13 +49,14 @@ function nodeMaterial(base, views, balance, tint, glass) {
   const diffuse = base.map ? fallback.mul(texture(base.map).rgb) : fallback;
   mat.colorNode = diffuse.mul(float(1).sub(wa.add(wb)))
     .add(a.rgb.mul(wa).add(b.rgb.mul(wb)).mul(uniform(tint)));
-  if (glass) mat.opacityNode = mix(float(.18), float(.96), wa.add(wb));
+  if (glass) mat.opacityNode = mix(float(base.opacity), float(.96), wa.add(wb));
   base.dispose();
   return mat;
 }
 
-function glMaterial(base, [a, b], balance, tint, glass) {
-  base.customProgramCacheKey = () => glass ? "glassWalk" : "opaqueWalk";
+function glMaterial(base, [a, b], balance, tint) {
+  const glass = base.transparent;
+  base.customProgramCacheKey = () => glass ? "glassWalk" + base.opacity : "opaqueWalk";
   base.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, {
       shotA: a.pano, depthA: a.depth, eyeA: a.origin, gainA: a.level,
@@ -86,7 +88,7 @@ function glMaterial(base, [a, b], balance, tint, glass) {
       float wa = a.a * (1. - b.a * balance);
       float wb = b.a * (1. - a.a * (1. - balance));
       outgoingLight = outgoingLight * (1. - wa - wb) + (a.rgb * wa + b.rgb * wb) * lightTint;
-      ${glass ? "diffuseColor.a = mix(.18, .96, wa + wb);" : ""}
+      ${glass ? `diffuseColor.a = mix(${base.opacity.toFixed(2)}, .96, wa + wb);` : ""}
       #include <opaque_fragment>
     `);
   };
@@ -121,7 +123,7 @@ export function createWalkProjection(tour) {
       model.traverse(mesh => {
         if (!mesh.isMesh) return;
         const tint = mesh.userData.lightTint = new THREE.Color();
-        mesh.material = build(mesh.material, views, balance, tint, mesh.name === "glass");
+        mesh.material = build(mesh.material, views, balance, tint);
       });
       lightWalk(model, model.userData.timeOfDay);
       initialized = true;
