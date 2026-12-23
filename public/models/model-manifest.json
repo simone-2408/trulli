@@ -1,11 +1,11 @@
 {
-  "name": "Villa Trulli · Esterni 3DGS HD v10.11 (Astra 6.3 · 1,93M) + Interni 360° Cycles 6K",
-  "pipelineVersion": "villa_trulli_v1011_esterni_hd_astra63_infissi_unici_matterport360",
+  "name": "Villa Trulli · Esterni 3DGS HD v10.12 (Astra 6.3 · 2,31M) + Interni 360° Cycles 6K",
+  "pipelineVersion": "villa_trulli_v1012_esterni_hd_astra63_cucina_esterna_sentieri_pietra_matterport360",
   "includeInteriors": true,
-  "generatedAt": "2026-12-21T23:47:27+00:00",
-  "splatCount": 1925282,
-  "exteriorSplats": 1925282,
-  "shDegree": 3,
+  "generatedAt": "2026-12-22T22:41:34+00:00",
+  "splatCount": 2306091,
+  "exteriorSplats": 2306091,
+  "shDegree": 0,
   "upAxis": "z-up",
   "rasterizeMode": "antialiased",
   "recommendedGslParams": {
@@ -16,18 +16,19 @@
     "psnr": 23.65,
     "ssim": 0.715,
     "lpips": 0.301,
-    "interiorEngine": "Cycles 360° 6K (46 nodi) + Metric RG16 Depth-Morph"
+    "interiorEngine": "Cycles 360° 6K (48 nodi) + Metric RG16 Depth-Morph"
   },
   "formats": {
-    "extV1011HdRad": {
+    "extV1012HdRad": {
       "type": "rad-stream",
-      "label": "Esterni 3DGS HD v10.11 (1,93M splat)",
-      "url": "./models/villa_trulli_ext_v1011_hd_rad/villa_trulli_ext_v1011_hd.rad",
-      "totalBytes": 60953368,
-      "totalMB": 58.1
+      "label": "Esterni 3DGS HD v10.12 (2,31M splat)",
+      "url": "./models/villa_trulli_ext_v1012_hd_rad/villa_trulli_ext_v1012_hd.rad",
+      "totalBytes": 77823256,
+      "totalMB": 74.2,
+      "lightStates": true
     }
   },
-  "defaultFormat": "extV1011HdRad",
+  "defaultFormat": "extV1012HdRad",
   "presets": [
     {
       "id": "Hero_01_East_Overview",

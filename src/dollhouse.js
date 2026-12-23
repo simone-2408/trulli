@@ -6,15 +6,21 @@ import { lightWalk, loadBakedModel } from "./walk.js";
 export const DOLLHOUSE_ROOMS = [
   { id: "piscina", label: "Piscina e veranda", category: "esterni", pos: [0.2, -0.5, 22.8], targetType: "exterior", presetId: "Hero_02_Pool_Veranda" },
   { id: "garage", label: "Garage", category: "esterni", pos: [-8.99, 2.52, 6.45], targetType: "360", nodeId: "GAR01_Soglia" },
+  { id: "cucina_esterna", label: "Cucina esterna", category: "esterni", pos: [-5.0, 2.1, 8.0], targetType: "360", nodeId: "V01_Veranda_Salotto" },
   { id: "cucina", label: "Cucina", category: "giorno", pos: [-3.4, 2.4, 4.4], targetType: "360", nodeId: "CU01_Cucina_Ingresso", presetId: "Int_Cucina_01_HeroN" },
   { id: "pranzo", label: "Sala da pranzo", category: "giorno", pos: [-2.4, 2.4, 0.2], targetType: "360", nodeId: "PR02_Pranzo_Tavola", presetId: "Int_Pranzo_01_HeroSE" },
   { id: "soggiorno", label: "Soggiorno", category: "giorno", pos: [1.5, 2.4, -0.8], targetType: "360", nodeId: "S02_Soggiorno_Centro", presetId: "Int_Sogg_01_HeroDiag" },
+  { id: "lavanderia", label: "Lavanderia", category: "giorno", pos: [-5.6, 2.4, -3.8], targetType: "360", nodeId: "L01_Lavanderia" },
+  { id: "bagno_soggiorno", label: "Bagno del soggiorno", category: "bagni", pos: [-4.9, 2.4, -5.65], targetType: "360", nodeId: "B11_01_Bagno_Soggiorno" },
   { id: "federica", label: "Camera di Federica", category: "camere", pos: [-2.85, 2.45, -11.4], targetType: "360", nodeId: "C3_01_Ingresso", presetId: "Int_C3_01_HeroNE" },
+  { id: "bagno_federica", label: "Bagno di Federica", category: "bagni", pos: [-3.6, 2.45, -8.6], targetType: "360", nodeId: "B13_01_Soglia" },
   { id: "salone", label: "Salone del camino", category: "giorno", pos: [1.85, 2.45, -14.7], targetType: "360", nodeId: "C4_02_Salone_Centro", presetId: "Int_C4_01_HeroHearth" },
   { id: "simone", label: "Camera di Simone", category: "camere", pos: [-2.55, 2.45, -15.6], targetType: "360", nodeId: "C5_01_Ingresso", presetId: "Int_C5_01_HeroSE" },
   { id: "bagno_spa", label: "Bagno di Simone", category: "bagni", pos: [-2.95, 2.45, -19.2], targetType: "360", nodeId: "B18_01_BagnoSpa_Ingr", presetId: "Int_Bath18_01_Hero" },
   { id: "giuseppe", label: "Camera di Giuseppe", category: "camere", pos: [3.15, 2.45, -21.25], targetType: "360", nodeId: "C7_02_Camera_Centro", presetId: "Int_C7_01_HeroSE" },
+  { id: "bagno_giuseppe", label: "Bagno di Giuseppe", category: "bagni", pos: [3.1, 2.45, -24.75], targetType: "360", nodeId: "B24_01_BagnoOspiti_Ingr" },
   { id: "mamma_papa", label: "Camera di Mamma e Papà", category: "camere", pos: [-1.15, 2.45, -22.25], targetType: "360", nodeId: "C8_01_Ingresso", presetId: "Int_C8_01_HeroSE" },
+  { id: "bagno_mamma_papa", label: "Bagno di Mamma e Papà", category: "bagni", pos: [-1.95, 2.45, -25.8], targetType: "360", nodeId: "B22_01_BagnoMaster_Ingr" },
 ];
 
 const ROOM_LIGHT_DEFS = [
@@ -34,6 +40,7 @@ const ROOM_LIGHT_DEFS = [
   { pos: [3.1, 2.4, -24.5], color: 0xffd299, maxIntensity: 7, distance: 5 }, // Bagno di Giuseppe
   { pos: [-8.7, 2.1, 6.4], color: 0xffe8cc, maxIntensity: 14, distance: 10 }, // Garage & coupé
   { pos: [1.5, 1.8, 5.2], color: 0xffca82, maxIntensity: 13, distance: 9 }, // Veranda tavolo
+  { pos: [-4.2, 1.7, 8.1], color: 0xffd299, maxIntensity: 10, distance: 7 }, // Cucina esterna
   { pos: [0.14, -3.0, 24.48], color: 0x3be8ff, maxIntensity: 30, distance: 15 }, // Piscina LED subacquei
 ];
 
@@ -44,6 +51,13 @@ const HERO_FRAME = { x: .92, y: .78 };
 // Light bounced by the floors: open rooms are bright at noon, warmer and darker from sunset on.
 const DAY_BOUNCE = new THREE.Color(0xb5a58c);
 const DUSK_BOUNCE = new THREE.Color(0x8e7c63);
+/** Light over the cutaway at the hours of the menu: early afternoon, sunset, blue hour, moonlight. */
+const SECTION_LIGHT = [
+  { t: 0, sun: 1.3, sunColor: [1, 0.96, 0.89], sky: 2.6, skyColor: [0.85, 0.92, 1], fill: 0.5 },
+  { t: 0.5, sun: 2.15, sunColor: [1, 0.7, 0.42], sky: 0.78, skyColor: [0.44, 0.48, 0.74], fill: 0.34 },
+  { t: 0.76, sun: 0.4, sunColor: [0.72, 0.68, 0.9], sky: 1.75, skyColor: [0.36, 0.48, 0.88], fill: 0.45 },
+  { t: 1, sun: 1.05, sunColor: [0.42, 0.56, 0.9], sky: 0.9, skyColor: [0.2, 0.3, 0.58], fill: 0.24 },
+];
 
 function lerp(a, b, t) {
   return a + (b - a) * t;
@@ -122,6 +136,7 @@ export class VillaDollhouseEngine {
       btn.type = "button";
       btn.className = `dh-pin cat-${room.category}`;
       btn.setAttribute("aria-label", `Entra in ${room.label}`);
+      btn.title = room.label;
 
       const dot = document.createElement("span");
       dot.className = "dh-pin-dot";
@@ -245,25 +260,17 @@ export class VillaDollhouseEngine {
       Math.sin(elev) * dist,
       Math.cos(elev) * Math.sin(azim) * dist,
     );
-
-    if (t <= 0.5) {
-      const k = t * 2.0;
-      // The colours of the model already hold the daylight of the panoramas: the sun only models the shapes.
-      this.sunLight.intensity = lerp(1.3, 2.15, k);
-      this.sunLight.color.setRGB(1.0, lerp(0.96, 0.70, k), lerp(0.89, 0.42, k));
-      this.hemiLight.intensity = lerp(2.6, 0.78, k);
-      this.hemiLight.groundColor.lerpColors(DAY_BOUNCE, DUSK_BOUNCE, k);
-      this.hemiLight.color.setRGB(lerp(0.85, 0.44, k), lerp(0.92, 0.48, k), lerp(1.0, 0.74, k));
-      this.fillLight.intensity = lerp(0.5, 0.34, k);
-    } else {
-      const k = (t - 0.5) * 2.0;
-      this.sunLight.intensity = lerp(2.15, 0.34, k);
-      this.sunLight.color.setRGB(lerp(1.0, 0.42, k), lerp(0.70, 0.56, k), lerp(0.42, 0.90, k));
-      this.hemiLight.intensity = lerp(0.78, 0.34, k);
-      this.hemiLight.groundColor.copy(DUSK_BOUNCE);
-      this.hemiLight.color.setRGB(lerp(0.44, 0.16, k), lerp(0.48, 0.24, k), lerp(0.74, 0.48, k));
-      this.fillLight.intensity = lerp(0.34, 0.15, k);
-    }
+    // The colours of the model already hold the daylight of the panoramas: the sun only models the shapes.
+    const next = Math.max(1, SECTION_LIGHT.findIndex((key) => t <= key.t));
+    const from = SECTION_LIGHT[next - 1];
+    const to = SECTION_LIGHT[next];
+    const k = (t - from.t) / (to.t - from.t);
+    this.sunLight.intensity = lerp(from.sun, to.sun, k);
+    this.sunLight.color.setRGB(...from.sunColor.map((c, n) => lerp(c, to.sunColor[n], k)));
+    this.hemiLight.intensity = lerp(from.sky, to.sky, k);
+    this.hemiLight.color.setRGB(...from.skyColor.map((c, n) => lerp(c, to.skyColor[n], k)));
+    this.hemiLight.groundColor.lerpColors(DAY_BOUNCE, DUSK_BOUNCE, Math.min(1, t * 2.0));
+    this.fillLight.intensity = lerp(from.fill, to.fill, k);
 
     // Turn on warm interior lamps & turquoise pool light from Golden Hour into Night!
     const lampGain = Math.max(sunset * 0.42, night * 0.78);
@@ -302,7 +309,7 @@ export class VillaDollhouseEngine {
     const minY = isMobile ? 66 : 84;
     const maxY = viewportH - (isMobile ? 104 : 116);
 
-    const visibleItems = [];
+    const visibleItems = [], baths = [];
     for (const { room, btn } of this.labelButtons) {
       this._projVec.set(room.pos[0], room.pos[1], room.pos[2]);
       this._projVec.project(this.camera);
@@ -316,13 +323,14 @@ export class VillaDollhouseEngine {
       if (onScreen) {
         const estW = Math.max(92, room.label.length * (isMobile ? 6.2 : 7.0) + 26);
         const estH = isMobile ? 28 : 32;
-        visibleItems.push({ btn, x: sx, y: sy, w: estW, h: estH });
+        (room.category === "bagni" ? baths : visibleItems).push({ btn, x: sx, y: sy, w: estW, h: estH });
       }
     }
 
-    // 4-pass 2D anti-collision nudge so room pills stay cleanly readable without piling up
+    // 2D anti-collision nudge so room pills stay cleanly readable without piling up
     visibleItems.sort((a, b) => a.y - b.y);
-    for (let iter = 0; iter < 4; iter++) {
+    for (let iter = 0, moved = true; moved && iter < 12; iter++) {
+      moved = false;
       for (let i = 0; i < visibleItems.length; i++) {
         for (let j = i + 1; j < visibleItems.length; j++) {
           const a = visibleItems[i];
@@ -331,11 +339,37 @@ export class VillaDollhouseEngine {
           const overlapY = (a.h + b.h) * 0.5 + 4 - Math.abs(a.y - b.y);
           if (overlapX > 0 && overlapY > 0) {
             const push = overlapY * 0.52;
+            moved = true;
             a.y = Math.max(minY, a.y - push);
             b.y = Math.min(maxY, b.y + push);
           }
         }
       }
+    }
+
+    // Bathrooms take the space left by the rooms: a full pill close to its place, else only the dot.
+    const free = (x, y, w, h) => visibleItems.every(p =>
+      Math.abs(p.x - x) >= (p.w + w) / 2 + 4 || Math.abs(p.y - y) >= (p.h + h) / 2 + 2);
+    const nearest = (item, w, reachX, reachY) => {
+      let best = null;
+      for (let dy = -reachY; dy <= reachY; dy += item.h / 4) {
+        const y = item.y + dy;
+        if (y < minY || y > maxY) continue;
+        for (let dx = -reachX; dx <= reachX; dx += reachX / 4) {
+          const x = item.x + dx, away = Math.hypot(dx, dy * 1.4);
+          if (x < w / 2 + 8 || x > viewportW - w / 2 - 8) continue;
+          if ((!best || away < best.away) && free(x, y, w, item.h)) best = { x, y, away };
+        }
+      }
+      return best;
+    };
+    for (const item of baths) {
+      let place = nearest(item, item.w, item.w * .5, item.h * 1.25);
+      const compact = !place;
+      if (compact) place = nearest(item, item.w = item.h, item.h, item.h);
+      item.btn.classList.toggle("compact", compact);
+      item.btn.hidden = !place;
+      if (place) visibleItems.push(Object.assign(item, { x: place.x, y: place.y }));
     }
 
     for (const item of visibleItems) {

@@ -806,7 +806,24 @@ body {
   height: 6px;
   border-radius: 999px;
   overflow: hidden;
-  accent-color: var(--accent-terracotta);
+  appearance: none;
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.loading-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.loading-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--accent-terracotta);
+  transition: width 0.25s ease-out;
+}
+
+.loading-progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--accent-terracotta);
 }
 
 .drop-overlay {
@@ -2103,14 +2120,14 @@ dialog.photo-dialog[open]:where(:not([data-closing]))::backdrop {
 
 .atmo-presets {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, auto);
   gap: 6px;
   margin-bottom: 14px;
 }
 
 .atmo-chip {
   min-block-size: 36px;
-  padding: 0 10px;
+  padding: 0 6px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
   background: rgba(255, 255, 255, 0.05);
@@ -2142,7 +2159,7 @@ dialog.photo-dialog[open]:where(:not([data-closing]))::backdrop {
   appearance: none;
   height: 8px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #6bb6e8 0%, #e89b4b 50%, #1c2c57 100%);
+  background: linear-gradient(90deg, #6bb6e8 0%, #e89b4b 50%, #4a6796 76%, #101a33 100%);
   border: 1px solid rgba(255, 255, 255, 0.22);
   margin: 8px 0 4px;
 }
@@ -2391,6 +2408,16 @@ dialog.photo-dialog[open]:where(:not([data-closing]))::backdrop {
   border-radius: 50%;
   flex-shrink: 0;
   background: var(--accent-terracotta);
+}
+
+.dh-pin.compact {
+  justify-content: center;
+  inline-size: 28px;
+  padding: 0;
+}
+
+.dh-pin.compact .dh-pin-label {
+  display: none;
 }
 
 .dh-pin.cat-esterni .dh-pin-dot { background: #6cc2e6; }
@@ -2653,6 +2680,10 @@ dialog.photo-dialog[open]:where(:not([data-closing]))::backdrop {
     font-size: 0.65rem;
     padding: 2px 7px 2px 6px;
     min-block-size: 24px;
+  }
+  .dh-pin.compact {
+    inline-size: 24px;
+    padding: 0;
   }
   .dollhouse-bar {
     gap: 3px;

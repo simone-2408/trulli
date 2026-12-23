@@ -1,8 +1,12 @@
 import * as THREE from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
-import { abs, asin, atan, cameraPosition, clamp, float, length, mix, positionWorld,
-  smoothstep, texture, uniform, vec2, vertexColor } from "three/tsl";
-import { lightWalk } from "./walk.js";
+import { abs, asin, atan, attribute, cameraPosition, clamp, float, frontFacing, length, mix, positionWorld,
+  select, smoothstep, texture, uniform, varying, vec2, vec3, vertexColor } from "three/tsl";
+import { BRIGHTEST, EVENING, ROOFS, lightWalk } from "./walk.js";
+
+// The open-air views have no window mask.
+const unmasked = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+unmasked.needsUpdate = true;
 
 // Shared bindings for TSL and the classic WebGL2 material. Two views allow
 // one camera to see behind a lamp or a chair that occludes the other view.
@@ -10,13 +14,16 @@ function slot() {
   const eye = new THREE.Vector3();
   // The samplers share their first resource, then change independently.
   // Three must not merge their bindings when the pipeline is compiled.
-  const pano = texture(), depth = texture();
-  pano.mergeable = depth.mergeable = false;
-  return { eye, origin: uniform(eye), pano, depth,
-    node: null, level: uniform(0), target: 0 };
+  const pano = texture(), depth = texture(), mask = texture(unmasked);
+  pano.mergeable = depth.mergeable = mask.mergeable = false;
+  // `evening`: the picture was taken at the hour of the walk, so it needs no other light.
+  return { eye, origin: uniform(eye), pano, depth, mask, evening: uniform(0),
+    node: null, key: null, level: uniform(0), target: 0 };
 }
 
-function sampleView({ origin, pano, depth, level }) {
+// Window panes show the garden and the sky of the daylight pictures: there the
+// light is the one of the hour (`beyond`), as in the 360° views of the rooms.
+function sampleView({ origin, pano, depth, mask, evening, level }, tint, beyond) {
   const delta = positionWorld.sub(origin);
   const radius = length(delta).max(.001);
   const ray = delta.div(radius);
@@ -30,46 +37,89 @@ function sampleView({ origin, pano, depth, level }) {
   const blocked = smoothstep(.35, 1.65, error).max(metric.b);
   const confidence = float(1).sub(blocked.mul(smoothstep(.015, .19, travel)));
   const weight = level.mul(confidence).mul(float(1).sub(smoothstep(.8, 3.2, travel)));
-  return { rgb: pano.sample(uv).rgb, weight };
+  let light = tint;
+  if (beyond) {
+    const parts = mask.sample(uv);
+    light = tint.mul(float(1).sub(parts.r).sub(parts.b)).add(beyond.garden.mul(parts.r)).add(beyond.sky.mul(parts.b));
+  }
+  return { rgb: pano.sample(uv).rgb.mul(mix(light, vec3(1), evening)), weight };
 }
 
-function nodeMaterial(base, views, balance, tint) {
+// Light of each point in the open air. The vaults have it only on their back:
+// from the courtyard it stands for the cones and the roofs, by day too.
+function hourLight(hours, roofs) {
+  const shares = uniform(hours);
+  const share = name => attribute(name, "vec4").rgb.pow(2).mul(BRIGHTEST);
+  const [sunset, blueHour, night] = EVENING.map(share);
+  const day = roofs ? share(ROOFS) : vec3(1);
+  return varying(day.mul(float(1).sub(shares.x).sub(shares.y).sub(shares.z))
+    .add(sunset.mul(shares.x)).add(blueHour.mul(shares.y)).add(night.mul(shares.z)));
+}
+
+function nodeMaterial(base, views, balance, tint, [garden, , sky], hours, vault) {
   const glass = base.transparent;
   const mat = new MeshBasicNodeMaterial({
     side: THREE.DoubleSide, toneMapped: false, transparent: glass, depthWrite: !glass,
     map: base.map,
   });
-  const [a, b] = views.map(sampleView);
+  const beyond = glass && { garden: uniform(garden), sky: uniform(sky) };
+  const facing = back => vault ? select(frontFacing, uniform(tint), back) : back;
+  const light = facing(hours ? hourLight(hours) : uniform(tint));
+  const [a, b] = views.map(view => sampleView(view, light, beyond));
   // Where both captures cover a point, crossfade. Where only one sees it,
   // keep its full contribution. Use the baked light only on uncovered areas.
   const overlap = a.weight.mul(b.weight);
   const wa = a.weight.sub(overlap.mul(balance));
   const wb = b.weight.sub(overlap.mul(float(1).sub(balance)));
-  const fallback = vertexColor().rgb.mul(uniform(mat.color));
+  const own = vertexColor().rgb.mul(uniform(mat.color));
+  const fallback = hours ? own.mul(vault ? facing(hourLight(hours, true)) : light) : own;
   const diffuse = base.map ? fallback.mul(texture(base.map).rgb) : fallback;
-  mat.colorNode = diffuse.mul(float(1).sub(wa.add(wb)))
-    .add(a.rgb.mul(wa).add(b.rgb.mul(wb)).mul(uniform(tint)));
-  if (glass) mat.opacityNode = mix(float(base.opacity), float(.96), wa.add(wb));
+  const rest = float(1).sub(wa.add(wb)), seen = a.rgb.mul(wa).add(b.rgb.mul(wb));
+  if (glass) {
+    // The pane is a thin veil, the picture on it is not: each colour counts for what it covers.
+    const cover = mix(float(.96), float(base.opacity), rest);
+    mat.colorNode = diffuse.mul(rest.mul(base.opacity)).add(seen.mul(.96)).div(cover);
+    mat.opacityNode = cover;
+  } else {
+    mat.colorNode = diffuse.mul(rest).add(seen);
+  }
   base.dispose();
   return mat;
 }
 
-function glMaterial(base, [a, b], balance, tint) {
+function glMaterial(base, [a, b], balance, tint, [garden, , sky], hours, vault) {
   const glass = base.transparent;
-  base.customProgramCacheKey = () => glass ? "glassWalk" + base.opacity : "opaqueWalk";
+  const share = name => `(${name}.rgb * ${name}.rgb * ${BRIGHTEST.toFixed(1)})`;
+  const [sunset, blueHour, night] = EVENING.map(share);
+  base.customProgramCacheKey = () => [glass ? base.opacity : "walk", Boolean(hours), vault].join();
   base.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, {
-      shotA: a.pano, depthA: a.depth, eyeA: a.origin, gainA: a.level,
-      shotB: b.pano, depthB: b.depth, eyeB: b.origin, gainB: b.level,
-      balance, lightTint: { value: tint },
+      shotA: a.pano, depthA: a.depth, maskA: a.mask, eyeA: a.origin, gainA: a.level, eveningA: a.evening,
+      shotB: b.pano, depthB: b.depth, maskB: b.mask, eyeB: b.origin, gainB: b.level, eveningB: b.evening,
+      balance, lightTint: { value: tint }, garden: { value: garden }, sky: { value: sky },
     });
-    shader.vertexShader = "varying vec3 walkWorld;\n" + shader.vertexShader.replace(
-      "#include <project_vertex>", "#include <project_vertex>\nwalkWorld = (modelMatrix * vec4(transformed, 1.)).xyz;");
-    shader.fragmentShader = `varying vec3 walkWorld;
-      uniform sampler2D shotA, depthA, shotB, depthB;
-      uniform vec3 eyeA, eyeB, lightTint;
-      uniform float gainA, gainB, balance;
-      vec4 sampleView(sampler2D imageMap, sampler2D ranges, vec3 eye, float gain) {
+    if (hours) shader.uniforms.hours = { value: hours };
+    shader.vertexShader = `varying vec3 walkWorld, walkLight, roofLight;
+      uniform vec3 lightTint;
+      ${hours ? `uniform vec3 hours; attribute vec4 ${EVENING.join(", ")};` : ""}
+      ${vault ? `attribute vec4 ${ROOFS};` : ""}
+    ` + shader.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
+      walkWorld = (modelMatrix * vec4(transformed, 1.)).xyz;
+      walkLight = lightTint;
+      ${hours ? `walkLight = ${sunset} * hours.x + ${blueHour} * hours.y + ${night} * hours.z;
+      float day = 1. - hours.x - hours.y - hours.z;
+      roofLight = walkLight + day * ${vault ? share(ROOFS) : "1."};
+      walkLight += day;
+      walkLight *= walkLight; // shares of display values, as the tint
+      roofLight *= roofLight;` : ""}
+    `);
+    shader.fragmentShader = `varying vec3 walkWorld, walkLight, roofLight;
+      uniform sampler2D shotA, depthA, maskA, shotB, depthB, maskB;
+      uniform vec3 eyeA, eyeB, garden, sky, lightTint;
+      uniform float gainA, gainB, eveningA, eveningB, balance;
+      vec3 light;
+      vec4 sampleView(sampler2D imageMap, sampler2D ranges, sampler2D mask, vec3 eye, float gain, float evening) {
+        vec3 shown = light;
         vec3 delta = walkWorld - eye;
         float radius = max(.001, length(delta));
         vec3 ray = delta / radius;
@@ -80,15 +130,22 @@ function glMaterial(base, [a, b], balance, tint) {
         float travel = length(cameraPosition - eye);
         float confidence = 1. - max(smoothstep(.35, 1.65, error), metric.b) * smoothstep(.015, .19, travel);
         float weight = gain * confidence * (1. - smoothstep(.8, 3.2, travel));
-        return vec4(texture2D(imageMap, coords).rgb, weight);
+        ${glass ? `vec4 parts = texture2D(mask, coords);
+        shown = shown * (1. - parts.r - parts.b) + garden * parts.r + sky * parts.b;` : ""}
+        return vec4(texture2D(imageMap, coords).rgb * mix(shown, vec3(1.), evening), weight);
       }
     ` + shader.fragmentShader.replace("#include <opaque_fragment>", `
-      vec4 a = sampleView(shotA, depthA, eyeA, gainA);
-      vec4 b = sampleView(shotB, depthB, eyeB, gainB);
+      light = ${vault ? "gl_FrontFacing ? lightTint : walkLight" : "walkLight"};
+      vec4 a = sampleView(shotA, depthA, maskA, eyeA, gainA, eveningA);
+      vec4 b = sampleView(shotB, depthB, maskB, eyeB, gainB, eveningB);
       float wa = a.a * (1. - b.a * balance);
       float wb = b.a * (1. - a.a * (1. - balance));
-      outgoingLight = outgoingLight * (1. - wa - wb) + (a.rgb * wa + b.rgb * wb) * lightTint;
-      ${glass ? `diffuseColor.a = mix(${base.opacity.toFixed(2)}, .96, wa + wb);` : ""}
+      float rest = 1. - wa - wb;
+      vec3 seen = a.rgb * wa + b.rgb * wb;
+      ${hours ? `outgoingLight *= ${vault ? "gl_FrontFacing ? lightTint : roofLight" : "light"};` : ""}
+      ${glass ? `diffuseColor.a = mix(.96, ${base.opacity.toFixed(2)}, rest);
+      outgoingLight = (outgoingLight * rest * ${base.opacity.toFixed(2)} + seen * .96) / diffuseColor.a;`
+      : "outgoingLight = outgoingLight * rest + seen;"}
       #include <opaque_fragment>
     `);
   };
@@ -106,10 +163,13 @@ export function createWalkProjection(tour) {
   function assign(index, node, entry, model) {
     const view = views[index];
     view.node = node;
+    view.key = entry.id;
+    view.evening.value = entry.hour ? 1 : 0;
     view.target = 1;
     view.eye.fromArray(node.posThree);
     view.pano.value = entry.texture;
     view.depth.value = entry.depthTexture;
+    view.mask.value = entry.mask ?? unmasked;
     const other = views[1 - index];
     if (!other.node) {
       // Both samplers must have a valid resource even before the next room loads.
@@ -117,13 +177,15 @@ export function createWalkProjection(tour) {
       other.depth.value = entry.depthTexture;
       other.eye.copy(view.eye);
     }
-    tour.projectionIds = views.map(v => v.node?.id);
+    tour.projectionKeys = views.map(v => v.key);
     if (!initialized) {
       const build = THREE.ColorManagement.workingColorSpace === THREE.SRGBColorSpace ? nodeMaterial : glMaterial;
+      const hours = model.userData.hours = new THREE.Vector3();
       model.traverse(mesh => {
         if (!mesh.isMesh) return;
         const tint = mesh.userData.lightTint = new THREE.Color();
-        mesh.material = build(mesh.material, views, balance, tint);
+        const evening = Boolean(mesh.geometry.attributes._notte);
+        mesh.material = build(mesh.material, views, balance, tint, tour.outside, evening && hours, Boolean(mesh.geometry.attributes[ROOFS]));
       });
       lightWalk(model, model.userData.timeOfDay);
       initialized = true;
@@ -145,9 +207,17 @@ export function createWalkProjection(tour) {
     });
   }
 
-  function update(model, position, dt) {
-    const candidate = tour.findNearestNode(position);
-    if (!candidate) return;
+  // At another hour the open-air views have other pictures: the old ones fade out and free their place.
+  function leaveOldHour() {
+    const old = views.filter(v => v.node && v.key !== tour.pictureKey(v.node));
+    for (const view of old) {
+      view.target = 0;
+      if (view.level.value === 0) view.node = view.key = null;
+    }
+    return old.length > 0;
+  }
+
+  function choose(candidate, model, position) {
     const current = views[primary], other = views[1 - primary];
     const canLoad = !pending && performance.now() > retryAt;
     if (!current.node) {
@@ -172,6 +242,12 @@ export function createWalkProjection(tour) {
           position.distanceToSquared(temp.fromArray(b.posThree)))[0];
       if (adjacent) request(adjacent, model, 1 - primary);
     }
+  }
+
+  function update(model, position, dt) {
+    const candidate = tour.findNearestNode(position);
+    if (!candidate) return;
+    if (!leaveOldHour()) choose(candidate, model, position);
     const step = (u, goal) => {
       if (u.value === goal) return;
       u.value += THREE.MathUtils.clamp(goal - u.value, -dt * 5, dt * 5);
@@ -184,10 +260,10 @@ export function createWalkProjection(tour) {
   function stop() {
     generation++;
     pending = null;
-    tour.projectionIds = [];
+    tour.projectionKeys = [];
     retryAt = primary = balance.value = 0;
     for (const view of views) {
-      view.node = null;
+      view.node = view.key = null;
       view.level.value = view.target = 0;
     }
   }

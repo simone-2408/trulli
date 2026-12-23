@@ -22,6 +22,8 @@ const rooms = [
     ["C1_01_Trullo_Hub", "Sotto la volta", 12, -7, 18],
   ]],
   ["Studio", [["ST01_Studio", "Scrittoio e libreria", -44, -24, -60]]],
+  ["Lavanderia", [["L01_Lavanderia", "Lavello e lavatrici", 0, -20, 4]]],
+  ["Bagno del soggiorno", [["B11_01_Bagno_Soggiorno", "Gli scalini di pietra", 28, -29, 26]]],
   ["Salone del camino", [
     ["C4_03_Portale_Est", "Dal portale", -83, -5],
     ["C4_01_Ingresso_Sud", "L’arco a sud", 8, -8, 5],
@@ -64,14 +66,14 @@ const rooms = [
     ["B22_02_BagnoMaster_Centro", "Il lavabo", 84, -11, 80],
   ]],
   ["Bagno di Giuseppe", [
-    ["B24_01_BagnoOspiti_Ingr", "Dalla camera", 17, -12],
-    ["B24_02_BagnoOspiti_Centro", "Lavabo, finestra e doccia", 44, -12, 32],
+    ["B24_01_BagnoOspiti_Ingr", "Dalla camera", 2, -16, -10],
+    ["B24_02_BagnoOspiti_Centro", "La pila in pietra", -54, -14, -45],
   ]],
   ["Veranda", [
     ["P01_Veranda_Est", "Verso il soggiorno", 1, -6],
     ["V03_Veranda_Tavolo", "Tavolo al fresco", -12, -10, -18],
     ["V02_Veranda_Angolo", "Angolo arcate", 0, -7, -8],
-    ["V01_Veranda_Salotto", "Salotto e uscita garage", -20, -10, -24],
+    ["V01_Veranda_Salotto", "La cucina esterna", -56, -9, -62],
   ]],
   ["Solarium e piscina", [
     ["V04_Solarium_Piscina", "Pergola e piscina", 165, -13, 172],

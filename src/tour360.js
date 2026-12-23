@@ -1,10 +1,55 @@
 import * as THREE from "three";
+import { float, texture, uniform } from "three/tsl";
+import { MeshBasicNodeMaterial } from "three/webgpu";
 
 import { prepareRooms } from "./rooms.js";
 
 const MIN_FOV = 34;
 const MAX_FOV = 88;
 const rad = THREE.MathUtils.degToRad;
+/** Real evening pictures of the open-air views, each from halfway to the hour before it. */
+const HOURS = [["notte", 0.88], ["ora_blu", 0.63], ["tramonto", 0.25]];
+
+/** Panoramas are stored for display; the classic renderer decodes them to linear light before it multiplies. */
+const inDisplaySpace = () => THREE.ColorManagement.workingColorSpace === THREE.SRGBColorSpace;
+
+function panoramaTexture(image) {
+  const map = new THREE.Texture(image);
+  map.wrapS = THREE.RepeatWrapping;
+  map.generateMipmaps = false;
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
+/**
+ * Daylight picture of a room. `mask` tells what lies beyond its doors and windows (tools/fuori_360.py):
+ * garden in red, veranda in green, sky in blue. Each keeps its own share of daylight, given by the
+ * three colours of `outside`; the room takes the colour of the material.
+ */
+function roomMaterial(options, mask, outside) {
+  if (inDisplaySpace()) {
+    const material = new MeshBasicNodeMaterial(options);
+    const parts = texture(mask);
+    const [garden, veranda, sky] = outside.map((color) => uniform(color));
+    const light = uniform(material.color).mul(float(1).sub(parts.r).sub(parts.g).sub(parts.b))
+      .add(garden.mul(parts.r)).add(veranda.mul(parts.g)).add(sky.mul(parts.b));
+    material.colorNode = texture(options.map).rgb.mul(light);
+    return material;
+  }
+  const material = new THREE.MeshBasicMaterial(options);
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { outsideMask: { value: mask }, outside: { value: outside } });
+    shader.fragmentShader = `uniform sampler2D outsideMask;
+      uniform vec3 outside[3];
+      ${shader.fragmentShader.replace("#include <map_fragment>", `
+        vec3 parts = texture2D(outsideMask, vMapUv).rgb;
+        diffuseColor.rgb *= 1. - parts.r - parts.g - parts.b;
+        diffuseColor.rgb += outside[0] * parts.r + outside[1] * parts.g + outside[2] * parts.b;
+        #include <map_fragment>`)}`;
+  };
+  return material;
+}
 
 function framing(dom, node) {
   const aspect = (dom.clientWidth || innerWidth) / Math.max(dom.clientHeight || innerHeight, 1);
@@ -201,12 +246,16 @@ export class VillaTour360Engine {
     this.cacheLimit = matchMedia("(pointer: coarse)").matches ? 3 : 5;
     this.requestId = 0;
     this.pendingId = null;
-    this.projectionIds = [];
+    this.projectionKeys = [];
     this.reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     this.loadingPromises = new Map();
     this.renderedFilter = null; // null = all 38 nodes ready; Set<id> = partial local preview subset
     this.brightness = 1.0;
     this.moodTint = [1.0, 1.0, 1.0]; // Day / Sunset / Night warm interior mood multiplier
+    this.outsideTint = [[1, 1, 1], [1, 1, 1], [1, 1, 1]]; // daylight left on garden, veranda and sky
+    this.outside = this.outsideTint.map(() => new THREE.Color(1, 1, 1));
+    this.hour = null; // name in HOURS, null by day
+    this.currentEntry = null;
 
     // Camera look state (Euler yaw around +Y from -Z toward +X; pitch in [-1.32, +1.32])
     this.yaw = 0;
@@ -297,7 +346,7 @@ export class VillaTour360Engine {
 
   // A floor step preserves the visitor's heading. Selecting a room or a map
   // point opens its composed view. Explicit cinema angles always take precedence.
-  async enter(nodeId, { preserveOrientation = false, yawDeg, pitchDeg, instant = false } = {}) {
+  async enter(nodeId, { preserveOrientation = false, yawDeg, pitchDeg, instant = false, dissolveMs } = {}) {
     const node = this.nodesById.get(nodeId);
     if (!node || !this.isNodeRendered(node.id)) return false;
     const request = ++this.requestId;
@@ -306,7 +355,9 @@ export class VillaTour360Engine {
     this.onLoading?.(node);
     let next;
     try {
-      next = await this._loadNodeAsset(node);
+      // The hour may change while the picture is on its way.
+      do next = await this._loadNodeAsset(node);
+      while (next && request === this.requestId && next.id !== this._picture(node).key);
     } catch {
       if (request === this.requestId) {
         this.pendingId = null;
@@ -317,7 +368,7 @@ export class VillaTour360Engine {
     if (!next || request !== this.requestId) return false;
     this.pendingId = null;
     this.onLoading?.(null);
-    const previous = this.active && this.nodeCache.get(this.currentNode?.id);
+    const previous = this.active && this.currentEntry;
     const from = this.camera.position.clone();
     const to = new THREE.Vector3(...node.posThree);
     const oldRotation = this.camera.quaternion.clone();
@@ -357,13 +408,14 @@ export class VillaTour360Engine {
       next.material.opacity = 0;
       this._morph = {
         fromEntry: previous, toEntry: next, fromPos: from, toPos: to,
-        durationMs: preserveOrientation ? 480 : 350, startMs: performance.now(),
+        durationMs: dissolveMs ?? (preserveOrientation ? 480 : 350), startMs: performance.now(),
       };
     } else {
       this.camera.position.copy(to);
     }
     next.mesh.position.copy(this.camera.position);
     this.currentNode = node;
+    this.currentEntry = next;
     this._applyCameraLook();
     this._rebuildHotspots();
     this.hoveredTarget = null;
@@ -409,6 +461,26 @@ export class VillaTour360Engine {
     this.onDirty();
   }
 
+  /** The open-air views have their own picture for each hour; the others keep daylight under a tint. */
+  setTimeOfDay(t) {
+    const hour = HOURS.find(([, from]) => t >= from)?.[0] ?? null;
+    if (hour === this.hour) return;
+    this.hour = hour;
+    if (!this.active || this.pendingId || this._picture(this.currentNode).key === this.currentEntry?.id) return;
+    void this.enter(this.currentNode.id, { preserveOrientation: true, dissolveMs: 900 });
+  }
+
+  _picture(node) {
+    const hour = this.hour;
+    const url = hour && node.hours?.[hour];
+    return url ? { key: `${node.id}@${hour}`, url, hour } : { key: node.id, url: node.panoUrl, hour: null };
+  }
+
+  /** Name of the picture a view shows at the current hour. */
+  pictureKey(node) {
+    return this._picture(node).key;
+  }
+
   walkToNode(id) {
     return this.enter(id, { preserveOrientation: true });
   }
@@ -445,99 +517,89 @@ export class VillaTour360Engine {
     const entry = await this._loadNodeAsset(node).catch(() => null);
     if (entry && !entry.depthTexture) {
       const precise = await loadImage("./models/walk_depth/" + node.id + ".png").catch(() => entry.depthImage);
-      if (!precise || this.nodeCache.get(node.id) !== entry) return null;
-      const t = new THREE.Texture(precise);
-      t.wrapS = THREE.RepeatWrapping;
-      t.generateMipmaps = false;
-      t.minFilter = t.magFilter = THREE.LinearFilter;
-      t.needsUpdate = true;
-      entry.depthTexture = t;
+      if (!precise || this.nodeCache.get(entry.id) !== entry) return null;
+      entry.depthTexture = panoramaTexture(precise);
     }
     return entry;
   }
 
-  async _loadNodeAsset(node, { priority = "high" } = {}) {
-    const cached = this.nodeCache.get(node.id);
+  async _loadNodeAsset(node, { priority = "high", picture = this._picture(node) } = {}) {
+    const { key, url, hour } = picture;
+    const cached = this.nodeCache.get(key);
     if (cached) {
       cached.lastUsed = performance.now();
       return cached;
     }
-    if (this.loadingPromises.has(node.id)) {
-      return this.loadingPromises.get(node.id);
+    if (this.loadingPromises.has(key)) {
+      return this.loadingPromises.get(key);
     }
 
     const promise = (async () => {
       const [depthMin, depthMax] = this.manifest?.depthRangeM || [0.15, 18.0];
       // Load panorama RGB (try WebP first, fallback to PNG if present) + RG16 depth map in parallel!
-      const panoPromise = loadImage(node.panoUrl, { priority }).catch(() => {
+      const panoPromise = loadImage(url, { priority }).catch(() => {
+        if (hour) {
+          delete node.hours[hour]; // daylight under a tint, as in the other views
+          return null;
+        }
         if (node.panoMasterFile) {
           return loadImage(`./tour_360/panos/${node.panoMasterFile}`, { priority });
         }
         throw new Error(`Panorama mancante per ${node.id}`);
       });
       const depthPromise = loadImage(node.depthUrl, { priority }).catch(() => null);
+      const maskPromise = !hour && node.outside ? loadImage(node.outside, { priority }).catch(() => null) : null;
 
-      const [panoImg, depthImg] = await Promise.all([panoPromise, depthPromise]);
+      const [panoImg, depthImg, maskImg] = await Promise.all([panoPromise, depthPromise, maskPromise]);
+      if (!panoImg) return this._loadNodeAsset(node, { priority });
       const depthBuf = depthImg ? decodeRg16Depth(depthImg, depthMin, depthMax) : null;
 
-      const texture = new THREE.Texture(panoImg);
+      const map = panoramaTexture(panoImg);
       // CRITICAL WebGPU fix: when workingColorSpace is already SRGBColorSpace (Gaussian-Splat-Lite WebGPU),
       // setting texture.colorSpace = SRGBColorSpace causes hardware sRGB->Linear decode (pow 2.2) without
       // Linear->sRGB output encoding, darkening every panorama by ~50%! Use NoColorSpace pass-through on WebGPU.
-      texture.colorSpace =
-        THREE.ColorManagement.workingColorSpace === THREE.SRGBColorSpace
-          ? THREE.NoColorSpace
-          : THREE.SRGBColorSpace;
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.ClampToEdgeWrapping;
-      texture.minFilter = THREE.LinearFilter;
-      texture.magFilter = THREE.LinearFilter;
-      texture.generateMipmaps = false;
-      texture.needsUpdate = true;
+      map.colorSpace = inDisplaySpace() ? THREE.NoColorSpace : THREE.SRGBColorSpace;
 
       if (this.disposed) return null;
       const geometry = this.geometry;
-      const tint = new THREE.Color().setRGB(
-        this.brightness * this.moodTint[0],
-        this.brightness * this.moodTint[1],
-        this.brightness * this.moodTint[2],
-        THREE.NoColorSpace,
-      );
-      const material = new THREE.MeshBasicMaterial({
-        map: texture,
-        color: tint,
+      const options = {
+        map,
         transparent: true,
         opacity: 1.0,
         depthTest: false,
         depthWrite: false,
         toneMapped: false,
         side: THREE.FrontSide,
-      });
+      };
+      const mask = maskImg && panoramaTexture(maskImg);
+      const material = mask ? roomMaterial(options, mask, this.outside) : new THREE.MeshBasicMaterial(options);
 
       const mesh = new THREE.Mesh(geometry, material);
-      mesh.name = `Pano360_${node.id}`;
+      mesh.name = `Pano360_${key}`;
       mesh.position.set(node.posThree[0], node.posThree[1], node.posThree[2]);
       mesh.visible = false;
       mesh.frustumCulled = false;
       this.spheresGroup.add(mesh);
 
-      const entry = { id: node.id, mesh, material, texture, geometry, depthBuf, depthImage: depthImg, lastUsed: performance.now() };
-      this.nodeCache.set(node.id, entry);
+      const entry = { id: key, hour, mesh, material, texture: map, mask, geometry, depthBuf, depthImage: depthImg, lastUsed: performance.now() };
+      this._tint(entry);
+      this.nodeCache.set(key, entry);
       this._evictLruCache();
       return entry;
     })();
 
-    this.loadingPromises.set(node.id, promise);
+    this.loadingPromises.set(key, promise);
     try {
       return await promise;
     } finally {
-      this.loadingPromises.delete(node.id);
+      this.loadingPromises.delete(key);
     }
   }
 
   _evictLruCache() {
     if (this.nodeCache.size <= this.cacheLimit) return;
-    const pinned = new Set([...this.projectionIds, this.pendingId, this.active && this.currentNode?.id, this._morph?.fromEntry?.id, this._morph?.toEntry?.id]);
+    const pending = this.pendingId && this._picture(this.nodesById.get(this.pendingId)).key;
+    const pinned = new Set([...this.projectionKeys, pending, this.active && this.currentEntry?.id, this._morph?.fromEntry?.id, this._morph?.toEntry?.id]);
     const candidates = [...this.nodeCache.values()]
       .filter((e) => !pinned.has(e.id))
       .sort((a, b) => a.lastUsed - b.lastUsed);
@@ -546,6 +608,7 @@ export class VillaTour360Engine {
       this.spheresGroup.remove(victim.mesh);
       victim.material.dispose();
       victim.texture.dispose();
+      victim.mask?.dispose();
       victim.depthTexture?.dispose();
       this.nodeCache.delete(victim.id);
     }
@@ -559,7 +622,7 @@ export class VillaTour360Engine {
       for (const id of [...new Set([...targets, ...node.neighbors])].slice(0, limit)) {
         if (!this.active || node !== this.currentNode || this.pendingId) return;
         const nb = this.nodesById.get(id);
-        if (nb && this.isNodeRendered(id) && !this.nodeCache.has(id)) {
+        if (nb && this.isNodeRendered(id) && !this.nodeCache.has(this._picture(nb).key)) {
           await this._loadNodeAsset(nb, { priority: "low" }).catch(() => {});
         }
       }
@@ -586,7 +649,7 @@ export class VillaTour360Engine {
   _rebuildHotspots() {
     this._clearHotspots();
     const cur = this.currentNode;
-    const depth = this.nodeCache.get(cur.id)?.depthBuf;
+    const depth = this.currentEntry?.depthBuf;
     if (!depth) return; // A missing depth map should never create see-through links.
     const eye = new THREE.Vector3(...cur.posThree);
     const clear = point => {
@@ -881,14 +944,20 @@ export class VillaTour360Engine {
     this.dom.addEventListener("wheel", this._onWheel, { passive: false });
   }
 
+  /** A real evening picture already has its light: only the daylight ones take the tint. */
+  _tint(entry) {
+    this._light(entry.material.color, entry.hour ? [1, 1, 1] : this.moodTint);
+  }
+
+  /** `rgb` and the brightness of the panel are meant for display values, whatever space the renderer works in. */
+  _light(color, rgb) {
+    const power = inDisplaySpace() ? 1 : 2.2;
+    color.setRGB(...rgb.map((v) => (this.brightness * v) ** power), THREE.NoColorSpace);
+  }
+
   _applyTintToCache() {
-    const r = this.brightness * this.moodTint[0];
-    const g = this.brightness * this.moodTint[1];
-    const b = this.brightness * this.moodTint[2];
-    for (const entry of this.nodeCache.values()) {
-      entry.material.color.setRGB(r, g, b, THREE.NoColorSpace);
-      entry.material.needsUpdate = true;
-    }
+    for (const entry of this.nodeCache.values()) this._tint(entry);
+    this.outside.forEach((color, i) => this._light(color, this.outsideTint[i]));
     this.onDirty();
   }
 
@@ -897,15 +966,12 @@ export class VillaTour360Engine {
     this._applyTintToCache();
   }
 
-  setMoodTint(r, g, b) {
-    if (
-      Math.abs(this.moodTint[0] - r) < 0.004 &&
-      Math.abs(this.moodTint[1] - g) < 0.004 &&
-      Math.abs(this.moodTint[2] - b) < 0.004
-    ) {
-      return;
-    }
-    this.moodTint = [r, g, b];
+  /** Light of the rooms and, seen from there, of garden, veranda and sky (`outside` in atmosphere.js). */
+  setMoodTint(tint, outside) {
+    const now = [this.moodTint, ...this.outsideTint].flat();
+    if ([tint, ...outside].flat().every((v, i) => Math.abs(v - now[i]) < 0.004)) return;
+    this.moodTint = tint;
+    this.outsideTint = outside;
     this._applyTintToCache();
   }
 
@@ -935,6 +1001,7 @@ export class VillaTour360Engine {
     for (const entry of this.nodeCache.values()) {
       entry.material.dispose();
       entry.texture.dispose();
+      entry.mask?.dispose();
       entry.depthTexture?.dispose();
     }
     this.nodeCache.clear();

@@ -7,13 +7,17 @@ The GLB holds one mesh built from two parts:
 
 A. Solid architecture: garage, lamia, veranda walls/vaults/roofs with open arches, trulli
    walls/cones/roofs, retaining walls, solarium terrace, pool basin/deck, nearby muretti and
-   terrain, decimated object by object.
+   terrain, decimated object by object. What stands in the pool, or right in front of it or of
+   a lit window (loungers, lanterns, pergola, veranda table, curtains...), keeps its exact shape:
+   the light of the underwater lamps and of the rooms ends right at its edges.
 B. Vegetation and garden furniture within VEG_RADIUS of the pool (olives, pines, shrubs,
    bougainvillea, parasols, loungers, planters...): every render-visible instance is sampled
-   on its surface into a VOXEL grid and the dense voxels become a closed, decimated hull.
+   on its surface into a voxel grid and the dense voxels become a closed, decimated hull. The
+   grid is finer around the pool, where the edge of a canopy crosses the lit water.
    Canopies come out solid: behind the leaves the splats already show the (still) pool, while
    water drawn over the foliage would read as a cyan halo. The voxels around lanterns, lamps
-   and pendants stay empty so their night glow is never swallowed by the pots next to them.
+   and pendants stay empty so their night glow, drawn just in front of them, is never swallowed
+   by the pots next to them.
 
 Everything is written in the Three.js Y-up frame of the splats (x = bx + 4, y = bz, z = 11 - by).
 Peppe's square window, missing in the master, is cut out of the north wall in memory: the lit
@@ -36,6 +40,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from planimetria import vano_peppe
+from progetto_pietra import gira_sdraio
 
 OUT = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -67,6 +72,18 @@ EXTRA_OBJECTS = {
     "Site_Perimeter_Muretti_Secco",
 }
 
+# Seen against the pool or against a lit window: exact shapes, never part of the voxel hull.
+EXACT_SHAPES = (
+    "Pool_Bagnasciuga_Lounger_", "Pool_Bagnasciuga_WaterTable",
+    "Solarium_Puglian_Cane_Pergola", "Solarium_Daybed_Pergola_", "Solarium_SunLounger_",
+    "Solarium_BasaltTable_", "Bagnasciuga_Outdoor_Shower", "Bagnasciuga_CeramicVase_",
+    "Bagnasciuga_Bollard_", "Paletto schermato del sentiero", "Lantern_", "Lanterna ",
+    "Finiture in ottone · Lanterna",
+    "Garden_LimestoneBench_SouthPool_Lantern", "Garden_LimestoneBench_EastOlive_Lantern",
+    "Sconce_", "Veranda1_RattanPendant_", "Veranda1_Outdoor_Dining_Set",
+    "Veranda1_AlFresco_TableSetting", "V1_Curtain_",
+)
+
 # Skip thin trims, lamps, glass panes, doors/curtains that should not create hard occluders.
 # The plants named here are not lost: part B picks them up as vegetation.
 SKIP_KEYWORDS = (
@@ -91,6 +108,11 @@ CROP_BX = (-30.0, 26.0)
 CROP_BY = (-32.0, 46.0)
 
 PEPPE_WALL = vano_peppe().name
+# The outdoor kitchen took the place of the daybeds: they are gone from the splats too.
+for ob in bpy.data.objects:
+    if ob.name.startswith(("Veranda1_Lounge_", "Veranda1_SW_JuteRug_And_Styling")):
+        ob.hide_render = True
+gira_sdraio()
 bpy.context.view_layer.update()
 deps = bpy.context.evaluated_depsgraph_get()
 verts_chunks = []
@@ -105,6 +127,8 @@ def should_include(obj):
         return True
     if obj.name in EXTRA_OBJECTS:
         return True
+    if obj.name.startswith(EXACT_SHAPES):
+        return "cucitura" not in obj.name
     col_names = {c.name for c in obj.users_collection}
     if not (col_names & SOLID_COLLECTIONS):
         return False
@@ -155,6 +179,8 @@ def append_mesh(source):
             target = 1200
         elif source.name == "Site_Perimeter_Muretti_Secco":
             target = 600
+        elif source.name.startswith(EXACT_SHAPES):
+            target = 3000 if source.name.startswith("Pool_") else 800
         elif "pool" in source.name.lower() or "retaining" in source.name.lower():
             target = 250
         elif "chiancarelle" in source.name.lower() or "cone" in source.name.lower():
@@ -218,20 +244,24 @@ EXCLUDE_KEYWORDS = (
     "lamp", "lantern", "lanterna", "light", "luce", "led", "wire", "cable", "cavi",
     "pendant", "applique", "faretto", "apparecchi", "contesto agricolo", "camera",
 )
-# The viewer lights a glowing core inside these fixtures at night: the voxels around them stay
-# empty, or the jars, lemon pots and rugs next to them would swallow the glow.
-FIXTURE_KEYWORDS = ("lantern", "lanterna", "lamp", "pendant")
+# The viewer draws a glow in front of these fixtures at night: the voxels around them stay empty,
+# or the hull of the jars, lemon pots and tables next to them, up to a voxel too wide, would
+# swallow it.
+FIXTURE_KEYWORDS = ("lantern", "lanterna", "lamp", "pendant", "sconce", "bollard", "paletto")
 FIXTURE_MAX_SIZE = 1.5  # m, leaves string lights and long fittings alone
-FIXTURE_CLEARANCE = 0.3  # m around the fixture bounds: one voxel
 POOL_X, POOL_Z = 0.135, 24.475  # Three.js
 WATER_Y = -2.348
 VEG_RADIUS = 75.0  # m around the pool
 VOXEL = 0.3  # m
+NEAR_RADIUS = 17.0  # m around the pool, where the hull is finer
+NEAR_VOXEL = 0.1  # m
 VEG_Y_RANGE = (-8.0, 24.0)
 VEG_MIN_HEIGHT = 1.0  # lower plants (lavender, grasses) are left out
+TERRACE_HERBS = "Solarium_PlanterHerb_"  # except these: from the terrace they stand out on the pool
 PROP_MIN_HEIGHT = 0.35
 VEG_DENSITY = 0.02  # m² of leaf area in a voxel to call it opaque (furniture: any surface)
-VEG_TARGET_TRIS = 90_000
+VEG_TARGET_TRIS = 80_000
+NEAR_TARGET_TRIS = 90_000
 
 # Blender world -> Three.js
 BLENDER_TO_THREE = np.array([[1, 0, 0, 4.0], [0, 0, 1, 0.0], [0, -1, 0, 11.0], [0, 0, 0, 1.0]])
@@ -273,8 +303,8 @@ def collect_candidates(veg_deps, render_cols):
             continue
         src = ob.original
         own = inst.parent.original if (inst.is_instance and inst.parent) else src
-        if (not inst.is_instance and src.name in solid_names) or own.name in EXTRA_OBJECTS or src.name in EXTRA_OBJECTS:
-            continue  # already in part A, or scattered on the terrain and terraces it covers
+        if own.name in EXTRA_OBJECTS or src.name in EXTRA_OBJECTS:
+            continue  # scattered on the terrain and terraces of part A
         if own.hide_render or not (
             any(c.name in render_cols for c in own.users_collection) or own.name in scene.collection.objects
         ):
@@ -286,26 +316,31 @@ def collect_candidates(veg_deps, render_cols):
             if (mx - mn).max() <= FIXTURE_MAX_SIZE:
                 fixtures.append((mn, mx))
             continue
+        if own.name.startswith(EXACT_SHAPES) or (not inst.is_instance and src.name in solid_names):
+            continue  # already in part A
         own_cols = {c.name for c in own.users_collection}
         label = " ".join([own.name, src.name, *own_cols, *(c.name for c in src.users_collection)]).lower()
         if any(k in label for k in EXCLUDE_KEYWORDS):
             continue
-        veg = any(k in label for k in VEG_KEYWORDS)
+        herb = own.name.startswith(TERRACE_HERBS)
+        veg = herb or any(k in label for k in VEG_KEYWORDS)
         if own_cols & SOLID_COLLECTIONS and not veg:
             continue  # trims, windows and scuppers part A leaves out on purpose
         if max(mx[0] - mn[0], mx[2] - mn[2]) > 40 or mx[1] < WATER_Y + 0.05:
             continue
-        if mx[1] - mn[1] < (VEG_MIN_HEIGHT if veg else PROP_MIN_HEIGHT):
+        if mx[1] - mn[1] < (VEG_MIN_HEIGHT if veg else PROP_MIN_HEIGHT) and not herb:
             continue
-        if math.hypot((mn[0] + mx[0]) / 2 - POOL_X, (mn[2] + mx[2]) / 2 - POOL_Z) > VEG_RADIUS:
+        distance = math.hypot((mn[0] + mx[0]) / 2 - POOL_X, (mn[2] + mx[2]) / 2 - POOL_Z)
+        if distance > VEG_RADIUS:
             continue
-        entry = cands.setdefault(src.name, {"veg": veg, "mats": []})
+        near = distance < NEAR_RADIUS and max(mx[0] - mn[0], mx[2] - mn[2]) < 14
+        entry = cands.setdefault((src.name, near), {"veg": veg, "mats": []})
         entry["veg"] = entry["veg"] or veg
         entry["mats"].append(M)
     return cands, fixtures
 
 
-def surface_samples(veg_deps, ob_name, scale_max, rng):
+def surface_samples(veg_deps, ob_name, scale_max, voxel, rng):
     """Area-weighted random points on the evaluated mesh, dense enough for the voxel size."""
     ev = bpy.data.objects[ob_name].evaluated_get(veg_deps)
     mesh = ev.to_mesh()
@@ -325,7 +360,7 @@ def surface_samples(veg_deps, ob_name, scale_max, rng):
     a, b, c = co[tri[:, 0]], co[tri[:, 1]], co[tri[:, 2]]
     area = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)
     emax = np.maximum(np.maximum(np.linalg.norm(b - a, axis=1), np.linalg.norm(c - b, axis=1)), np.linalg.norm(a - c, axis=1))
-    s = VOXEL / max(scale_max, 1e-6)
+    s = voxel / max(scale_max, 1e-6)
     k = np.maximum(np.ceil(area / (s * s * 0.25)), np.ceil(emax / (s * 0.7)))
     k = np.clip(k, 1, 4000).astype(np.int64)
     idx = np.repeat(np.arange(nt), k)
@@ -353,28 +388,35 @@ def erode(g):
     return e
 
 
-def build_vegetation_proxy():
+def build_vegetation_proxies():
+    """The coarse hull of the garden and the finer one around the pool."""
     render_cols = mirror_render_visibility()
     veg_deps = bpy.context.evaluated_depsgraph_get()
     cands, fixtures = collect_candidates(veg_deps, render_cols)
-    placements = sum(len(e["mats"]) for e in cands.values())
-    print(f"[OCCLUDER] Vegetation & furniture: {len(cands)} meshes, {placements} placements, "
-          f"{len(fixtures)} light fixtures kept clear", flush=True)
+    for near, voxel, radius, tall, target in ((False, VOXEL, VEG_RADIUS, VEG_Y_RANGE, VEG_TARGET_TRIS),
+                                              (True, NEAR_VOXEL, NEAR_RADIUS + 7, (-6.0, 9.0), NEAR_TARGET_TRIS)):
+        chosen = {name: entry for (name, close), entry in cands.items() if close == near}
+        placements = sum(len(e["mats"]) for e in chosen.values())
+        print(f"[OCCLUDER] Vegetation & furniture, {voxel} m: {len(chosen)} meshes, {placements} placements, "
+              f"{len(fixtures)} light fixtures kept clear", flush=True)
+        yield build_hull(veg_deps, chosen, fixtures, voxel, radius, tall, target)
 
-    nx = nz = int(math.ceil(2 * VEG_RADIUS / VOXEL))
-    ny = int(math.ceil((VEG_Y_RANGE[1] - VEG_Y_RANGE[0]) / VOXEL))
-    origin = np.array([POOL_X - VEG_RADIUS, VEG_Y_RANGE[0], POOL_Z - VEG_RADIUS])
+
+def build_hull(veg_deps, cands, fixtures, voxel, radius, tall, target):
+    nx = nz = int(math.ceil(2 * radius / voxel))
+    ny = int(math.ceil((tall[1] - tall[0]) / voxel))
+    origin = np.array([POOL_X - radius, tall[0], POOL_Z - radius])
     acc_veg = np.zeros(nx * ny * nz, np.float32)
     acc_prop = np.zeros(nx * ny * nz, np.float32)
     rng = np.random.default_rng(1234)
     for name, entry in cands.items():
         scale_max = max(np.linalg.norm(M[:3, :3], axis=0).max() for M in entry["mats"])
-        pts, wts = surface_samples(veg_deps, name, scale_max, rng)
+        pts, wts = surface_samples(veg_deps, name, scale_max, voxel, rng)
         if pts is None:
             continue
         acc = acc_veg if entry["veg"] else acc_prop
         for M in entry["mats"]:
-            ijk = np.floor((pts @ M[:3, :3].T + M[:3, 3] - origin) / VOXEL).astype(np.int64)
+            ijk = np.floor((pts @ M[:3, :3].T + M[:3, 3] - origin) / voxel).astype(np.int64)
             ok = np.all((ijk >= 0) & (ijk < (nx, ny, nz)), axis=1)
             if not ok.any():
                 continue
@@ -382,13 +424,20 @@ def build_vegetation_proxy():
             uq, inv = np.unique(lin, return_inverse=True)
             acc[uq] += np.bincount(inv, weights=wts[ok]).astype(np.float32)
 
-    occ = ((acc_veg >= VEG_DENSITY) | (acc_prop > 0)).reshape(nx, ny, nz)
-    occ = erode(dilate(occ)) | occ  # closing: fill pinholes inside canopies
+    # The same leaf area per cubic metre counts as opaque whatever the size of the voxel.
+    occ = ((acc_veg >= VEG_DENSITY * (voxel / VOXEL) ** 3) | (acc_prop > 0)).reshape(nx, ny, nz)
+    closed = occ
+    closing = 1 if voxel == VOXEL else 2
+    for _ in range(closing):
+        closed = dilate(closed)
+    for _ in range(closing):
+        closed = erode(closed)
+    occ = closed | occ  # fill pinholes inside canopies
     for mn, mx in fixtures:
-        lo = np.clip(np.floor((mn - FIXTURE_CLEARANCE - origin) / VOXEL).astype(int), 0, (nx, ny, nz))
-        hi = np.clip(np.ceil((mx + FIXTURE_CLEARANCE - origin) / VOXEL).astype(int), 0, (nx, ny, nz))
+        lo = np.clip(np.floor((mn - origin) / voxel).astype(int) - 1, 0, (nx, ny, nz))
+        hi = np.clip(np.ceil((mx - origin) / voxel).astype(int) + 1, 0, (nx, ny, nz))
         occ[lo[0]:hi[0], lo[1]:hi[1], lo[2]:hi[2]] = False
-    print(f"[OCCLUDER] Voxels: {occ.sum():,} of {VOXEL} m ({time.time() - T0:.0f}s)", flush=True)
+    print(f"[OCCLUDER] Voxels: {occ.sum():,} of {voxel} m ({time.time() - T0:.0f}s)", flush=True)
 
     # Closed blocky hull: one quad on every face between a full and an empty voxel
     padded = np.pad(occ, 1)
@@ -405,7 +454,7 @@ def build_vegetation_proxy():
     key = (corners[:, 0] * (ny + 2) + corners[:, 1]) * (nz + 2) + corners[:, 2]
     uk, inv = np.unique(key, return_inverse=True)
     grid = np.stack([uk // ((nz + 2) * (ny + 2)), (uk // (nz + 2)) % (ny + 2), uk % (nz + 2)], 1)
-    three = grid * VOXEL + origin
+    three = grid * voxel + origin
     co = np.stack([three[:, 0], -three[:, 2], three[:, 1]], 1).astype(np.float32)  # export frame
     quad = inv.reshape(-1, 4)
     faces = np.concatenate([quad[:, [0, 1, 2]], quad[:, [0, 2, 3]]], 0).astype(np.int32)
@@ -420,10 +469,10 @@ def build_vegetation_proxy():
     mesh.update()
     proxy = bpy.data.objects.new("occ-vegetation", mesh)
     bpy.context.scene.collection.objects.link(proxy)
-    if len(faces) > VEG_TARGET_TRIS:
+    if len(faces) > target:
         mod = proxy.modifiers.new("Dec", "DECIMATE")
         mod.decimate_type = "COLLAPSE"
-        mod.ratio = VEG_TARGET_TRIS / len(faces)
+        mod.ratio = target / len(faces)
         bpy.context.view_layer.objects.active = proxy
         bpy.ops.object.modifier_apply(modifier=mod.name)
     mesh = proxy.data
@@ -438,7 +487,8 @@ def build_vegetation_proxy():
     return xyz, tris
 
 
-append_chunk(*build_vegetation_proxy())
+for hull in build_vegetation_proxies():
+    append_chunk(*hull)
 
 # ---------------------------------------------------------------------------
 # Merge & export

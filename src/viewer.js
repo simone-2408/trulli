@@ -7,7 +7,7 @@ import {
 } from "gaussian-splat-lite";
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
-import { pass } from "three/tsl";
+import { interleavedGradientNoise, pass, screenCoordinate, vec4 } from "three/tsl";
 import { RenderPipeline, WebGPURenderer } from "three/webgpu";
 
 const QUALITY_PROFILES = {
@@ -33,11 +33,13 @@ function getUpAxisRotationX(upAxis) {
 /**
  * Half-float blending pass matching Gaussian-Splat-Lite's reference viewer:
  * avoids 8-bit color banding across bright limestone facades & sky gradients.
+ * A grain below one display step hides what is left of the bands in the evening skies.
  */
 function createHalfFloatPass(renderer, scene, camera) {
   if (renderer.isWebGPURenderer) {
     const scenePass = pass(scene, camera);
-    const pipeline = new RenderPipeline(renderer, scenePass);
+    const grain = interleavedGradientNoise(screenCoordinate.xy).sub(0.5).div(255);
+    const pipeline = new RenderPipeline(renderer, scenePass.add(vec4(grain, grain, grain, 0)));
     return {
       render: () => pipeline.render(),
       dispose: () => {
@@ -58,8 +60,12 @@ function createHalfFloatPass(renderer, scene, camera) {
     new THREE.ShaderMaterial({
       uniforms: { map: { value: target.texture } },
       vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
-      fragmentShader:
-        "uniform sampler2D map; void main() { gl_FragColor = texelFetch(map, ivec2(gl_FragCoord.xy), 0); }",
+      fragmentShader: `uniform sampler2D map;
+        void main() {
+          gl_FragColor = texelFetch(map, ivec2(gl_FragCoord.xy), 0);
+          float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          gl_FragColor.rgb += (grain - 0.5) / 255.0;
+        }`,
       blending: THREE.NoBlending,
       depthTest: false,
       depthWrite: false,
@@ -158,6 +164,9 @@ export class VillaSplatEngine {
     this.activeStream = null;
     this.exteriorStream = null;
     this.interiorStream = null;
+    // Mix of the measured lights stored in the splats, shared by every batch of the model
+    this.lightMix = new THREE.Color(1, 1, 1);
+    this.hasMeasuredLight = false;
     this.layerMode = "auto";
     this.splatVisible = true;
     this.viewMode = "3dgs";
@@ -309,6 +318,22 @@ export class VillaSplatEngine {
       });
     }
     this.requestRender();
+  }
+
+  /** Waits until the visible splat layers have finished refining for this view, or for the timeout. */
+  async whenSharp(timeoutMs = 6000) {
+    const sharp = (stream) => {
+      if (!stream?.group?.visible) return true;
+      const { loadProgress = 1, loadingChunks = 0 } = stream.stats ?? {};
+      return loadProgress >= 1 && !loadingChunks;
+    };
+    const end = performance.now() + timeoutMs;
+    for (let still = 0; still < 3 && performance.now() < end; ) {
+      this.requestRender();
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      const streams = [this.exteriorStream, this.interiorStream, this.activeStream];
+      still = !this.splatVisible || streams.every(sharp) ? still + 1 : 0;
+    }
   }
 
   /** Renders one immediate frame and returns a JPEG data URL (used by Day/Night Split Comparison). */
@@ -541,8 +566,9 @@ export class VillaSplatEngine {
   /**
    * Loads a Gaussian-Splat-Lite scene (sog-stream, rad-stream, or single ply/spz/sog/rad).
    */
-  async loadSource({ type, url, file, fileName, upAxis = "z-up", gslParams }) {
+  async loadSource({ type, url, file, fileName, upAxis = "z-up", gslParams, lightStates = false }) {
     this.clearModel();
+    this.hasMeasuredLight = Boolean(lightStates);
     if (gslParams) this.applyGslRenderParams(gslParams);
 
     const profile = QUALITY_PROFILES[this.qualityKey] || QUALITY_PROFILES.balanced;
@@ -587,6 +613,17 @@ export class VillaSplatEngine {
           this.onStatus(`Errore streaming RAD: ${err?.message || err}`);
         },
       });
+      if (lightStates) {
+        // Batches appear while the model streams: each one mixes its lights from its first frame.
+        const add = stream.group.add;
+        stream.group.add = (...batches) => {
+          for (const batch of batches) {
+            batch.lightStates = true;
+            batch.recolor = this.lightMix;
+          }
+          return add.apply(stream.group, batches);
+        };
+      }
       stream.group.rotation.set(rotX, 0, 0);
       this.scene.add(stream.group);
       stream.setCamera(this.camera);

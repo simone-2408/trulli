@@ -1,9 +1,33 @@
 import * as THREE from "three";
+import { hourShares } from "./atmosphere.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const RELIEFS = ["stone", "plaster", "wood", "linen", "marble", "floor"];
 let reliefs;
+
+// Outdoors each point of the walk knows how much of the daylight is left at
+// sunset, in the blue hour and at night (tools/luce_passeggiata.py). 1 is four
+// times the day: next to a candle black iron is brighter than at noon.
+export const EVENING = ["_tramonto", "_ora_blu", "_notte"];
+export const BRIGHTEST = 4;
+// From the courtyard the back of the vaults stands for the cones and the
+// roofs. By day too it has their colour and not that of the room.
+export const ROOFS = "_giorno";
+
+// Bytes on the graphics card: the compressed file gives back floats. Their
+// square root, which leaves enough steps to the dark hours.
+function packEvening(geometry) {
+  for (const name of [...EVENING, ROOFS]) {
+    const share = geometry.getAttribute(name);
+    if (!share) continue;
+    const bytes = new Uint8Array(share.count * 4);
+    for (let i = 0; i < share.count; i++) {
+      for (let k = 0; k < 3; k++) bytes[4 * i + k] = Math.round(Math.sqrt(Math.max(0, share.getComponent(i, k))) * 255);
+    }
+    geometry.setAttribute(name, new THREE.BufferAttribute(bytes, 4, true));
+  }
+}
 
 // Grey grain and joints only. The colour of each room and its indirect light
 // are already baked into the vertices, sampled from the 360° views.
@@ -34,8 +58,10 @@ export async function loadBakedModel(url, { lit = false } = {}) {
     const managedSRGB = THREE.ColorManagement.workingColorSpace === THREE.SRGBColorSpace;
     gltf.scene.traverse(mesh => {
       if (!mesh.isMesh) return;
-      const kind = mesh.name;
-      const { color, normal } = mesh.geometry.attributes;
+      // "stone_fuori" is the stone in the open air.
+      const kind = mesh.userData.kind = mesh.name.split("_")[0];
+      const { color, normal, _notte } = mesh.geometry.attributes;
+      if (_notte) packEvening(mesh.geometry);
       const rgb = new THREE.Color();
       for (let i = 0; i < color.count; i++) {
         rgb.fromBufferAttribute(color, i);
@@ -68,22 +94,22 @@ export function lightWalk(model, t) {
   const sunset = 1 - Math.abs(2 * t - 1);
   const night = Math.max(0, 2 * t - 1);
   const exponent = THREE.ColorManagement.workingColorSpace === THREE.SRGBColorSpace ? 1 : 2;
+  const tint = [1 + sunset * .045 - night * .23, 1 - sunset * .08 - night * .36, 1 - sunset * .20 - night * .46]
+    .map(v => v ** exponent);
+  model.userData.hours?.fromArray(hourShares(t));
   for (const mesh of model.children) {
     if (!mesh.isMesh) continue;
-    mesh.userData.lightTint?.setRGB(
-      (1 + sunset * .045 - night * .23) ** exponent,
-      (1 - sunset * .08 - night * .36) ** exponent,
-      (1 - sunset * .20 - night * .46) ** exponent,
-    );
-    const gain = (mesh.material.map ? 255 / 229 : 1) * 1.035;
-    if (mesh.name === "light") {
+    const { kind, lightTint } = mesh.userData;
+    lightTint?.setRGB(...tint);
+    // The veil of a pane is the light around it: in the evening it almost goes out.
+    const veil = kind === "glass" ? (1 - night * .7) ** exponent : 1;
+    const gain = (mesh.material.map ? 255 / 229 : 1) * 1.035 * veil;
+    if (kind === "light") {
       mesh.material.color.setRGB(1.4, 1.23, 1.08);
+    } else if (lightTint && mesh.geometry.attributes._notte) {
+      mesh.material.color.setScalar(gain); // its points have the light of the hour
     } else {
-      mesh.material.color.setRGB(
-        gain * (1 + sunset * .045 - night * .23) ** exponent,
-        gain * (1 - sunset * .08 - night * .36) ** exponent,
-        gain * (1 - sunset * .20 - night * .46) ** exponent,
-      );
+      mesh.material.color.setRGB(...tint.map(v => gain * v));
     }
   }
 }

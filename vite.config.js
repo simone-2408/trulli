@@ -1,7 +1,9 @@
 import { defineConfig } from "vite";
+import { lightStates } from "./vite.light-states.js";
 
 export default defineConfig({
   base: "./",
+  plugins: [lightStates()],
   build: {
     target: "esnext",
     outDir: "dist",

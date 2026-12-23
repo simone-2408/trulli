@@ -4,6 +4,7 @@ import { readFileSync, statSync } from "node:fs";
 import { Vector3 } from "three";
 import { prepareRooms } from "../src/rooms.js";
 import { createWalkSurface } from "../src/walkSurface.js";
+import { DOLLHOUSE_ROOMS } from "../src/dollhouse.js";
 
 const asset = path => new URL("../public/" + path, import.meta.url);
 const { nodes } = JSON.parse(readFileSync(asset("tour_360/tour_360_manifest.json")));
@@ -11,8 +12,8 @@ const grid = JSON.parse(readFileSync(asset("models/walk_surface.json")));
 
 test("all panorama cameras have a single room, calibrated angles and aligned assets", () => {
   const rooms = prepareRooms(nodes);
-  assert.equal(rooms.length, 20);
-  assert.equal(nodes.length, 46);
+  assert.equal(rooms.length, 22);
+  assert.equal(nodes.length, 48);
   const ids = rooms.flatMap(room => room.points.map(n => n.id));
   assert.equal(ids.length, nodes.length);
   assert.equal(new Set(ids).size, nodes.length);
@@ -21,7 +22,8 @@ test("all panorama cameras have a single room, calibrated angles and aligned ass
     assert.ok([n.yaw, n.pitch, n.portraitYaw].every(Number.isFinite), n.id);
     const [x, y, z] = n.blenderPos;
     assert.ok(new Vector3(x + 4, z, 11 - y).distanceTo(new Vector3(...n.posThree)) < 0.001, n.id);
-    for (const file of [n.panoUrl, n.depthUrl, "tour_360/views/" + n.id + ".webp"]) {
+    const outside = n.outside ? [n.outside] : [];
+    for (const file of [n.panoUrl, ...Object.values(n.hours ?? {}), ...outside, n.depthUrl, "tour_360/views/" + n.id + ".webp"]) {
       assert.ok(statSync(asset(file)).size > 0, file);
     }
     const png = readFileSync(asset("models/walk_depth/" + n.id + ".png"));
@@ -126,6 +128,16 @@ test("bathrooms open from their own bedroom, as in the DWG", () => {
   assert.ok(byId.get("C3_01_Ingresso").neighbors.includes("C4_01_Ingresso_Sud"), "Federica dal trullo piccolo");
 });
 
+test("every cutaway pin opens an existing view and no bathroom is left out", () => {
+  const views = new Set(nodes.map(n => n.id));
+  assert.equal(new Set(DOLLHOUSE_ROOMS.map(r => r.id)).size, DOLLHOUSE_ROOMS.length);
+  for (const { id, targetType, nodeId } of DOLLHOUSE_ROOMS) {
+    if (targetType === "360") assert.ok(views.has(nodeId), id);
+  }
+  const pins = DOLLHOUSE_ROOMS.filter(r => r.category === "bagni").map(r => r.label).sort();
+  assert.deepEqual(pins, prepareRooms(nodes).map(r => r.title).filter(n => n.startsWith("Bagno")).sort());
+});
+
 test("the walk and the cutaway share finishes and reliefs, and the section is closed above the doors", () => {
   const finishes = ["floor", "stone", "plaster", "wood", "linen", "marble", "metal", "paint", "light", "glass", "water"];
   for (const filename of ["villa_walk.glb", "villa_dollhouse.glb"]) {
@@ -133,9 +145,14 @@ test("the walk and the cutaway share finishes and reliefs, and the section is cl
     assert.equal(b.readUInt32LE(8), b.length);
     const doc = JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12)));
     const cut = filename === "villa_dollhouse.glb";
-    assert.deepEqual(doc.nodes.map(n => n.name).sort(), [...finishes, ...(cut ? ["section"] : [])].sort(), filename);
+    // In the walk what is outdoors is a mesh of its own, with the light of every hour.
+    const names = doc.nodes.map(n => n.name);
+    const outdoors = names.filter(n => n.endsWith("_fuori"));
+    assert.deepEqual([...new Set(names.map(n => n.replace("_fuori", "")))].sort(), [...finishes, ...(cut ? ["section"] : [])].sort(), filename);
+    assert.ok(cut ? !outdoors.length : outdoors.length > 7, filename + " all'aperto");
     for (const { primitives, name } of doc.meshes) {
       for (const { attributes } of primitives) {
+        if (outdoors.includes(name)) assert.ok(["_TRAMONTO", "_ORA_BLU", "_NOTTE"].every(k => k in attributes || k.toLowerCase() in attributes), name);
         assert.ok(["POSITION", "NORMAL", "TEXCOORD_0", "COLOR_0"].every(k => k in attributes), name);
         if (cut) assert.ok(doc.accessors[attributes.POSITION].max[1] < 2.27, name + " sopra il taglio");
       }

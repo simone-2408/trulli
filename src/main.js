@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { VillaAtmosphereEngine } from "./atmosphere.js";
+import skyStops from "./sky-stops.json";
 import { VillaCinemaEngine } from "./cinema.js";
 import { VillaDollhouseEngine } from "./dollhouse.js";
 import { VillaNavigation } from "./navigation.js";
@@ -496,9 +497,12 @@ async function boot() {
   els.statBackend.textContent = backend;
   els.selectQuality.value = engine.qualityKey;
 
-  // v2.0 Live Atmosphere (Day/Sunset/Night SplatEdit + WebGPU TSL Pool Water + Breeze Fireflies)
+  // Time of day: measured lights of the splats, real skies, pool water, lit windows and lamps
   const atmosphere = new VillaAtmosphereEngine(engine.scene, engine.renderer, engine.horizonDome, {
     onChange: () => engine.requestRender(),
+    lightMix: engine.lightMix,
+    hasMeasuredLight: () => engine.hasMeasuredLight,
+    skyStops,
   });
   if (els.chkLiveFx) {
     els.chkLiveFx.checked = atmosphere.liveMotion;
@@ -508,7 +512,7 @@ async function boot() {
   let activeManifest = null;
   let activeCategory = "tutti";
   let activePresetId = activePresets[0]?.id || null;
-  let exteriorSubtitle = "Esterni 3DGS v10.11 · Interni 360° Cycles";
+  let exteriorSubtitle = "Esterni 3DGS v10.12 · Interni 360° Cycles";
   let viewRequest = 0;
   let roomFlight;
   let nearestPortalTarget = null;
@@ -581,18 +585,14 @@ async function boot() {
       els.rangeTimeOfDay.setAttribute("aria-valuetext", `${phase}, ${clock}`);
     }
     els.atmospherePopover?.querySelectorAll(".atmo-chip").forEach((chip) => {
-      const chipVal = Number(chip.dataset.tod);
-      const isMatch =
-        (chipVal === 0 && t < 0.25) ||
-        (chipVal === 0.5 && t >= 0.25 && t <= 0.75) ||
-        (chipVal === 1 && t > 0.75);
-      chip.setAttribute("aria-pressed", String(isMatch));
+      chip.setAttribute("aria-pressed", String(chip.textContent.trim() === phase));
     });
   }
 
   function applyAtmosphereToAllModes(t = atmosphere.timeOfDay) {
-    const { intTint } = atmosphere.getLightingState(t);
-    tour360.setMoodTint(intTint[0], intTint[1], intTint[2]);
+    const { intTint, outside } = atmosphere.getLightingState(t);
+    tour360.setMoodTint(intTint, outside);
+    tour360.setTimeOfDay(atmosphere.targetTimeOfDay); // the hour asked for, not the ones crossed on the way
     dollhouse.setTimeOfDay(t);
   }
 
@@ -610,7 +610,7 @@ async function boot() {
     }
   }
 
-  // Wait 2 animation frames so WebGPU/WebGL2 flushes the exact SplatEdit state before canvas capture
+  // Wait 2 animation frames so WebGPU/WebGL2 flushes the exact light mix before canvas capture
   function waitFrames(n = 2) {
     return new Promise((resolve) => {
       let left = n;
@@ -661,9 +661,12 @@ async function boot() {
     els.btnSplitCompare?.setAttribute("aria-pressed", "true");
     els.splitDayImg.classList.add("is-refreshing");
 
-    // 1. Snap to pure Day (13:00), wait 2 frames so WebGPU paints cleanly, and capture snapshot
+    // 1. Snap to pure Day (13:00) and capture it once the model is as sharp as the live half will be
     atmosphere.setTimeOfDay(0, { instant: true });
     applyAtmosphereToAllModes(0);
+    const slow = setTimeout(() => showToast("Preparo il confronto…"), 500);
+    await engine.whenSharp();
+    clearTimeout(slow);
     await waitFrames(2);
     if (seq !== splitCompareSeq || !splitCompareActive) return;
 
@@ -1118,8 +1121,9 @@ async function boot() {
     const request = ++viewRequest;
     clearTimeout(roomFlight);
     // Keep the last complete scene visible until the next panorama can be drawn.
-    const { intTint } = atmosphere.getLightingState();
-    tour360.setMoodTint(...intTint);
+    const { intTint, outside } = atmosphere.getLightingState();
+    tour360.setMoodTint(intTint, outside);
+    tour360.setTimeOfDay(atmosphere.targetTimeOfDay);
     const ok = await tour360.enter(desired.id, opts);
     if (!ok || request !== viewRequest) return false;
     if (dollhouse.active) dollhouse.exit();
@@ -1195,7 +1199,7 @@ async function boot() {
       return false;
     }
     atmosphere.setExteriorVisible(false);
-    engine.setSplatVisible(false, { mode: walk ? "walk" : "dollhouse", showHorizon: false });
+    engine.setSplatVisible(false, { mode: walk ? "walk" : "dollhouse", showHorizon: walk });
 
     dollhouse.setTimeOfDay(atmosphere.timeOfDay);
     nav.setEnabled(true);
@@ -1905,7 +1909,7 @@ async function boot() {
     if (bestNode) enterInterior360(bestNode.id, { preserveOrientation: dollhouse.walkMode });
   });
 
-  // Atmosphere controls (Giorno / Tramonto / Notte + WebGPU water/fireflies + Split Compare)
+  // Atmosphere controls (Giorno / Tramonto / Ora blu / Notte + WebGPU water/fireflies + Split Compare)
   els.atmospherePopover?.querySelectorAll(".atmo-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       if (cinema.active) cinema.stop({ silent: true });
@@ -2339,6 +2343,7 @@ async function boot() {
         url: fmt.url,
         upAxis: manifest.upAxis || "z-up",
         gslParams: manifest.recommendedGslParams,
+        lightStates: fmt.lightStates,
       });
     }
     const sizeLabel = fmt.totalMB ? `${fmt.totalMB} MB` : "";
@@ -2407,6 +2412,8 @@ async function boot() {
 
       await loadManifestFormat(activeManifest, activeManifest.defaultFormat || Object.keys(activeManifest.formats)[0]);
       await Promise.all([photosPromise, tour360Promise]);
+      // The visitor is looking around by now: fetch the other skies before they are asked for.
+      setTimeout(() => atmosphere.preloadSkies(), 2500);
 
       // A room link can open the tour directly. Respect a manual selection
       // made while the exterior and gallery were still loading.
