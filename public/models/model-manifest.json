@@ -16,7 +16,7 @@
     "psnr": 23.65,
     "ssim": 0.715,
     "lpips": 0.301,
-    "interiorEngine": "Cycles 360° 6K (48 nodi) + Metric RG16 Depth-Morph"
+    "interiorEngine": "Cycles 360° 6K (60 nodi) + Metric RG16 Depth-Morph"
   },
   "formats": {
     "extV1012HdRad": {

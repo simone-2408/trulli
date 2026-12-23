@@ -13,7 +13,7 @@ const grid = JSON.parse(readFileSync(asset("models/walk_surface.json")));
 test("all panorama cameras have a single room, calibrated angles and aligned assets", () => {
   const rooms = prepareRooms(nodes);
   assert.equal(rooms.length, 22);
-  assert.equal(nodes.length, 48);
+  assert.equal(nodes.length, 60);
   const ids = rooms.flatMap(room => room.points.map(n => n.id));
   assert.equal(ids.length, nodes.length);
   assert.equal(new Set(ids).size, nodes.length);
@@ -113,8 +113,8 @@ test("rooms and new garage cameras lie inside the enlarged plan", () => {
     assert.ok(x > b.xmin && x < b.xmax && z > b.zmin && z < b.zmax,n.id);
   }
   assert.equal(prepareRooms(nodes).find(r=>r.title==="Garage").points.length,2);
-  assert.equal(prepareRooms(nodes).find(r=>r.title==="Veranda").points.length,4);
-  assert.equal(prepareRooms(nodes).find(r=>r.title==="Solarium e piscina").points.length,2);
+  assert.equal(prepareRooms(nodes).find(r=>r.title==="Veranda").points.length,5);
+  assert.equal(prepareRooms(nodes).find(r=>r.title==="Solarium e piscina").points.length,3);
 });
 
 test("bathrooms open from their own bedroom, as in the DWG", () => {
