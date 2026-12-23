@@ -23,8 +23,8 @@
       "type": "rad-stream",
       "label": "Esterni 3DGS HD v10.12 (2,31M splat)",
       "url": "./models/villa_trulli_ext_v1012_hd_rad/villa_trulli_ext_v1012_hd.rad",
-      "totalBytes": 77823256,
-      "totalMB": 74.2,
+      "totalBytes": 78022552,
+      "totalMB": 74.4,
       "lightStates": true
     }
   },
@@ -32,128 +32,328 @@
   "presets": [
     {
       "id": "Hero_01_East_Overview",
-      "position": [51.0, 11.5, -21.4],
-      "target": [2.0, 1.7, -1.7]
+      "position": [
+        51.0,
+        11.5,
+        -21.4
+      ],
+      "target": [
+        2.0,
+        1.7,
+        -1.7
+      ]
     },
     {
       "id": "Hero_02_Pool_Veranda",
-      "position": [-5.0, 8.2, 43.8],
-      "target": [-0.25, 0.05, 19.4]
+      "position": [
+        -5.0,
+        8.2,
+        43.8
+      ],
+      "target": [
+        -0.25,
+        0.05,
+        19.4
+      ]
     },
     {
       "id": "Hero_03_East_Front",
-      "position": [43.0, 5.15, -4.2],
-      "target": [3.8, 2.1, -6.4]
+      "position": [
+        43.0,
+        5.15,
+        -4.2
+      ],
+      "target": [
+        3.8,
+        2.1,
+        -6.4
+      ]
     },
     {
       "id": "Hero_04_Garden_Open",
-      "position": [30.5, 4.6, 23.5],
-      "target": [4.1, 1.4, -1.4]
+      "position": [
+        30.5,
+        4.6,
+        23.5
+      ],
+      "target": [
+        4.1,
+        1.4,
+        -1.4
+      ]
     },
     {
       "id": "Hero_05_Trulli_Arch",
-      "position": [19.95, 2.65, -31.5],
-      "target": [3.4, 2.71, -17.2]
+      "position": [
+        19.95,
+        2.65,
+        -31.5
+      ],
+      "target": [
+        3.4,
+        2.71,
+        -17.2
+      ]
     },
     {
       "id": "Hero_06_Olive_Path",
-      "position": [31.5, 4.7, -23.8],
-      "target": [6.4, 1.4, -4.2]
+      "position": [
+        31.5,
+        4.7,
+        -23.8
+      ],
+      "target": [
+        6.4,
+        1.4,
+        -4.2
+      ]
     },
     {
       "id": "Hero_07_Gate_Road",
-      "position": [53.76, 2.64, -66.0],
-      "target": [46.9, 2.92, -50.55]
+      "position": [
+        53.76,
+        2.64,
+        -66.0
+      ],
+      "target": [
+        46.9,
+        2.92,
+        -50.55
+      ]
     },
     {
       "id": "Aerial_Panorama",
-      "position": [46.0, 24.0, 29.0],
-      "target": [-0.5, 1.8, 0.0]
+      "position": [
+        46.0,
+        24.0,
+        29.0
+      ],
+      "target": [
+        -0.5,
+        1.8,
+        0.0
+      ]
     },
     {
       "id": "Salotto_Ulivo",
-      "position": [20.5, 1.8, 7.0],
-      "target": [13.0, 0.5, 1.6]
+      "position": [
+        20.5,
+        1.8,
+        7.0
+      ],
+      "target": [
+        13.0,
+        0.5,
+        1.6
+      ]
     },
     {
       "id": "Link_VerandaSogg_Thr02",
-      "position": [1.15, 1.15, 2.0],
-      "target": [0.8, 1.05, -1.8]
+      "position": [
+        1.15,
+        1.15,
+        2.0
+      ],
+      "target": [
+        0.8,
+        1.05,
+        -1.8
+      ]
     },
     {
       "id": "Link_PortC4_Thr02",
-      "position": [4.07, 1.32, -14.27],
-      "target": [1.2, 1.35, -14.5]
+      "position": [
+        4.07,
+        1.32,
+        -14.27
+      ],
+      "target": [
+        1.2,
+        1.35,
+        -14.5
+      ]
     },
     {
       "id": "Int_Sogg_01_HeroDiag",
-      "position": [-0.45, 1.12, -1.65],
-      "target": [2.8, 0.9, 0.8]
+      "position": [
+        -0.45,
+        1.12,
+        -1.65
+      ],
+      "target": [
+        2.8,
+        0.9,
+        0.8
+      ]
     },
     {
       "id": "Int_Pranzo_01_HeroSE",
-      "position": [-1.65, 1.15, 1.2],
-      "target": [-4.4, 0.95, -1.4]
+      "position": [
+        -1.65,
+        1.15,
+        1.2
+      ],
+      "target": [
+        -4.4,
+        0.95,
+        -1.4
+      ]
     },
     {
       "id": "Int_Cucina_01_HeroN",
-      "position": [-3.15, 1.16, 2.15],
-      "target": [-3.35, 1.0, 6.15]
+      "position": [
+        -3.15,
+        1.16,
+        2.15
+      ],
+      "target": [
+        -3.35,
+        1.0,
+        6.15
+      ]
     },
     {
       "id": "Int_Ingr_01_HeroN",
-      "position": [1.05, 1.25, -4.5],
-      "target": [1.05, 1.45, -9.5]
+      "position": [
+        1.05,
+        1.25,
+        -4.5
+      ],
+      "target": [
+        1.05,
+        1.45,
+        -9.5
+      ]
     },
     {
       "id": "Int_C4_01_HeroHearth",
-      "position": [2.55, 1.48, -13.3],
-      "target": [0.6, 1.65, -15.5]
+      "position": [
+        2.55,
+        1.48,
+        -13.3
+      ],
+      "target": [
+        0.6,
+        1.65,
+        -15.5
+      ]
     },
     {
       "id": "Int_C8_01_HeroSE",
-      "position": [0.0, 1.32, -20.55],
-      "target": [-2.8, 1.25, -22.8]
+      "position": [
+        0.0,
+        1.32,
+        -20.55
+      ],
+      "target": [
+        -2.8,
+        1.25,
+        -22.8
+      ]
     },
     {
       "id": "Int_Guard_01_Entry",
-      "position": [-0.05, 1.28, -22.4],
-      "target": [0.5, 1.25, -26.0]
+      "position": [
+        -0.05,
+        1.28,
+        -22.4
+      ],
+      "target": [
+        0.5,
+        1.25,
+        -26.0
+      ]
     },
     {
       "id": "Int_C3_01_HeroNE",
-      "position": [-1.15, 1.32, -12.2],
-      "target": [-4.4, 1.25, -11.5]
+      "position": [
+        -1.15,
+        1.32,
+        -12.2
+      ],
+      "target": [
+        -4.4,
+        1.25,
+        -11.5
+      ]
     },
     {
       "id": "Int_C5_01_HeroSE",
-      "position": [-1.45, 1.32, -14.1],
-      "target": [-4.0, 1.25, -16.1]
+      "position": [
+        -1.45,
+        1.32,
+        -14.1
+      ],
+      "target": [
+        -4.0,
+        1.25,
+        -16.1
+      ]
     },
     {
       "id": "Int_C7_01_HeroSE",
-      "position": [4.05, 1.45, -19.7],
-      "target": [1.7, 1.25, -22.0]
+      "position": [
+        4.05,
+        1.45,
+        -19.7
+      ],
+      "target": [
+        1.7,
+        1.25,
+        -22.0
+      ]
     },
     {
       "id": "Int_Bath18_01_Hero",
-      "position": [-1.75, 1.28, -18.88],
-      "target": [-4.4, 1.2, -19.25]
+      "position": [
+        -1.75,
+        1.28,
+        -18.88
+      ],
+      "target": [
+        -4.4,
+        1.2,
+        -19.25
+      ]
     },
     {
       "id": "Int_Bath22_01_Hero",
-      "position": [-1.9, 1.28, -24.75],
-      "target": [-1.1, 1.22, -26.65]
+      "position": [
+        -1.9,
+        1.28,
+        -24.75
+      ],
+      "target": [
+        -1.1,
+        1.22,
+        -26.65
+      ]
     },
     {
       "id": "Int_Bath13_01_Hero",
-      "position": [-3.7, 1.58, -8.6],
-      "target": [-4.7, 1.4, -8.6]
+      "position": [
+        -3.7,
+        1.58,
+        -8.6
+      ],
+      "target": [
+        -4.7,
+        1.4,
+        -8.6
+      ]
     },
     {
       "id": "Int_Bath24_01_Hero",
-      "position": [2.95, 1.58, -23.65],
-      "target": [3.15, 1.45, -24.75]
+      "position": [
+        2.95,
+        1.58,
+        -23.65
+      ],
+      "target": [
+        3.15,
+        1.45,
+        -24.75
+      ]
     }
   ]
 }
