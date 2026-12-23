@@ -29,7 +29,7 @@ const rooms = [
   ]],
   ["Bagno del soggiorno", [
     ["B11_01_Bagno_Soggiorno", "Gli scalini di pietra", 28, -29, 26],
-    ["B11_02_Bagno_Soggiorno_Lavabo", "Lavabo e vista", -68, -16, -68],
+    ["B11_02_Bagno_Soggiorno_Lavabo", "Lavabo e vista", -8, -18, 0],
   ]],
   ["Salone del camino", [
     ["C4_03_Portale_Est", "Dal portale", -83, -5],
